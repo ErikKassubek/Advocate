@@ -89,10 +89,12 @@ func runWorkflowMain(
 	origStdout := os.Stdout
 	origStderr := os.Stderr
 
+	log.Debug2("OUT2")
 	os.Stdout = outFile
 	os.Stderr = outFile
 
 	defer func() {
+		log.Debug2("IN")
 		os.Stdout = origStdout
 		os.Stderr = origStderr
 	}()

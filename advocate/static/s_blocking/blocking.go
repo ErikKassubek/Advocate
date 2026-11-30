@@ -57,8 +57,6 @@ func BuildStaticBlockingAnalysis() (err error) {
 //   - []int: routines that are blocking bugs
 //   - []int: routines that are leaks
 func CheckBlocking(routs map[int]bool) ([]int, []int) {
-	log.Info("Check Blocking with Static")
-	log.Debug2("Check Blocking Static")
 	// return isBlockingBug(routs)
 	return isBlockingSimple(routs)
 }
@@ -132,8 +130,6 @@ func isBlockingBug(routs map[int]bool) ([]int, []int) {
 //   - []int: routines that are blocking bugs
 //   - []int: routines that are leaks
 func isBlockingSimple(routs map[int]bool) ([]int, []int) {
-	log.Debug2("IS BLOCKING SIMPLE: ", blocking.blocked)
-
 	bug := make([]int, 0)
 	leak := make([]int, 0)
 
@@ -153,8 +149,6 @@ func isBlockingSimple(routs map[int]bool) ([]int, []int) {
 				}
 			}
 		}
-
-		log.Debug2("AFTER HERE")
 
 		if !found {
 			bug = append(bug, e.RoutineID())

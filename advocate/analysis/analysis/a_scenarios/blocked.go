@@ -83,7 +83,8 @@ func Blocked() error {
 	nonBlockedInL := make([]int, 0)
 
 	for _, r := range l {
-		if tr.GetLastElemInRout(r).Committed() {
+		last := tr.GetLastElemInRout(r)
+		if last == nil || last.Committed() {
 			nonBlockedInL = append(nonBlockedInL, r)
 		} else {
 			blockedInL = append(blockedInL, r)
@@ -92,23 +93,23 @@ func Blocked() error {
 
 	reportLeak(nonBlockedInL)
 
-	l = blockedInL
-
-	if flags.Static && len(l) > 0 {
+	// TODO: change the if back
+	if flags.Static && len(blockedInL) > 0 {
+		// if flags.Static {
 		var err error
 		if !s_blocking.StaticBuild() {
 			err = s_blocking.BuildStaticBlockingAnalysis()
 		}
 
 		if err == nil {
-			_, l = s_blocking.CheckBlocking(types.SliceAsMap(l))
+			_, blockedInL = s_blocking.CheckBlocking(types.SliceAsMap(blockedInL))
 		} else {
 			log.Error(err)
 		}
 	}
 
-	if len(l) > 0 {
-		reportLeak(l)
+	if len(blockedInL) > 0 {
+		reportLeak(blockedInL)
 	}
 
 	return nil
