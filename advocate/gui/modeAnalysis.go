@@ -19,7 +19,7 @@ func (this *window) setAnalysis() {
 	this.traceSelect.disable()
 
 	l := len(this.settings.components.scen)
-	modes := make([]fyne.CanvasObject, l+3)
+	modes := make([]fyne.CanvasObject, l+2)
 	for i, s := range this.settings.components.scen {
 		modes[i] = s.Container
 	}
