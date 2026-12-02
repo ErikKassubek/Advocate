@@ -18,7 +18,7 @@ fields are
   its operation.
 - [id] $\in\mathbb N$: This is the unique id identifying this channel
 - [elemType] = "C": channel, "M": mutex, "D": cond var, "W": wait group
-- [qSize] = $\in\mathbb N$: for channel buffer size, otherwise 0
+- [info] = $\in\mathbb N$: for channel: buffer size, for mutex: 0 for mutex, 1 for rwmutex otherwise 0
 - [pos]: The last field show the position in the code, where the mutex operation
   was executed. It consists of the file and line number separated by a colon (:)
 

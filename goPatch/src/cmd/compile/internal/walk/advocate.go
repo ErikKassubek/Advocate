@@ -620,7 +620,7 @@ func isUserMain(fn *ir.Func) bool {
 	return pkg.Name == "main" && pkg.Path == "main"
 }
 
-// WARNING: there are two ignore functions, one in cmd/compile/interal/walk/advocate.go and 
+// WARNING: there are two ignore functions, one in cmd/compile/interal/walk/advocate.go and
 // one in src/runtime/advpcate_trace.go.
 // Make sure that they are equivalent.
 func advocateIgnore(file string) bool {

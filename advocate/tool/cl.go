@@ -166,6 +166,8 @@ func checkMode() bool {
 		flags.Mode = flags.ModeGui
 	case "init":
 		flags.Mode = flags.ModeInit
+	case "ssa": // TODO: test, remove
+		flags.Mode = flags.ModeSSA
 	default:
 		log.Error("Unknown mode: ", flags.Mode)
 		log.ErrorInfo("Possible Values: ")

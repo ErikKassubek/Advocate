@@ -94,8 +94,8 @@ func Blocked() error {
 	reportLeak(nonBlockedInL)
 
 	// TODO: change the if back
-	if flags.Static && len(blockedInL) > 0 {
-		// if flags.Static {
+	// if flags.Static && len(blockedInL) > 0 {
+	if flags.Static {
 		var err error
 		if !s_blocking.StaticBuild() {
 			err = s_blocking.BuildStaticBlockingAnalysis()

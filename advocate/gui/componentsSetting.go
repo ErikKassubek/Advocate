@@ -29,7 +29,7 @@ const (
 	mode      settingSec = "Modes and Scenarios"
 	limit     settingSec = "Timeout and Limits"
 	statistic settingSec = "Statistics"
-	recording settingSec = "Recording"
+	recording settingSec = "Trace and HB"
 	behaviour settingSec = "Behaviour"
 	logging   settingSec = "Logging"
 )

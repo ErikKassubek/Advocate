@@ -9,7 +9,6 @@
 package s_ssa
 
 import (
-	"advocate/utils/log"
 	"fmt"
 	"os"
 
@@ -51,7 +50,6 @@ func (this *Data) PrintSsa(onlyOne bool) {
 			seen[fn] = true
 		}
 
-		log.Debug2("Print: ", fn.String())
 		fmt.Printf("\n============ %s ============\n", fn.String())
 		fn.WriteTo(os.Stdout)
 

@@ -19,6 +19,7 @@ const (
 	ModeShow        = "show"
 	ModeGui         = "gui"
 	ModeInit        = "init"
+	ModeSSA         = "ssa" // TODO: only for test, remove
 )
 
 // Closures

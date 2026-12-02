@@ -12,6 +12,7 @@ package static
 import (
 	"advocate/static/static/s_ast"
 	"advocate/static/static/s_ssa"
+	"advocate/utils/flags"
 )
 
 type Data struct { // always use buildStaticData, never staticData{}
@@ -42,4 +43,15 @@ func (self *Data) Ast() *s_ast.Data {
 
 func (self *Data) Ssa() *s_ssa.Data {
 	return self.ssa
+}
+
+func BuildAndShowSSA() error {
+	data, err := BuildStaticData(flags.RootPath)
+	if err != nil {
+		return err
+	}
+	// data.Ssa().PrintAnalysis()
+	data.Ssa().PrintSsa(true)
+
+	return nil
 }

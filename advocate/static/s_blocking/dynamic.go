@@ -30,7 +30,6 @@ func getBlockedResources(routs map[int]bool) (map[trace.Element][]trace.Resource
 	blockedRes := make(map[int]trace.Resource)
 
 	for rout, e := range a_base.MainTrace.GetBlocked() {
-		log.Debug2("Blocked Rout: ", rout, " ", e.StringMin())
 		if routs != nil {
 			if _, ok := routs[rout]; !ok {
 				continue

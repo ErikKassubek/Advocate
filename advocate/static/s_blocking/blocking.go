@@ -34,7 +34,7 @@ func BuildStaticBlockingAnalysis() (err error) {
 	}
 
 	// data.Ssa().PrintAnalysis()
-	// data.Ssa().PrintSsa(true)
+	data.Ssa().PrintSsa(true)
 
 	// tr := a_base.MainTrace.AsIterator()
 	// for elem := tr.Next(); elem != nil; elem = tr.Next() {
