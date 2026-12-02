@@ -100,7 +100,7 @@ func CheckForSelectCaseWithPartnerSelect(se *trace.ElementSelect, vc *a_clock.Ve
 
 		id := c.ResourceID()
 
-		buffered := (c.GetQSize() > 0)
+		buffered := (c.QSize() > 0)
 		send := (c.Type(true) == trace.ChannelSend)
 
 		found := false

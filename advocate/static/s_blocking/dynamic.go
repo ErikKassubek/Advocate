@@ -24,10 +24,10 @@ import (
 // Returns:
 //   - map[int]trace.Resource: blocked object id to blocked resource.
 //   - []trace.Resource: list of blocked resources
-func getBlockedResources(routs map[int]bool) (map[trace.Element][]trace.Resource, map[int]trace.Resource) {
-	res := make(map[trace.Element][]trace.Resource)
+func getBlockedResources(routs map[int]bool) (map[trace.Element][]*trace.Resource, map[int]*trace.Resource) {
+	res := make(map[trace.Element][]*trace.Resource)
 
-	blockedRes := make(map[int]trace.Resource)
+	blockedRes := make(map[int]*trace.Resource)
 
 	for rout, e := range a_base.MainTrace.GetBlocked() {
 		if routs != nil {

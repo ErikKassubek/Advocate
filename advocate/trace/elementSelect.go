@@ -162,10 +162,6 @@ func (this *Trace) AddTraceElementSelect(routine int, tReq,
 		if err != nil {
 			return errors.New("c_oId is not an integer")
 		}
-		cOSize, err := strconv.Atoi(caseList[5])
-		if err != nil {
-			return errors.New("c_oSize is not an integer")
-		}
 
 		cTPost := 0
 		if i == chosenIndexInt {
@@ -180,7 +176,6 @@ func (this *Trace) AddTraceElementSelect(routine int, tReq,
 			op:          cOpC,
 			cl:          cCl,
 			oID:         cOID,
-			qSize:       cOSize,
 			sel:         &elem,
 			selIndex:    len(caseList),
 			pos:         NewPosition(file, line),
@@ -219,16 +214,16 @@ func (this *ElementSelect) ResourceID() int {
 //
 // Returns:
 //   - Resource: resource
-func (this *ElementSelect) Resource() Resource {
-	return NewResource(-1, nil)
+func (this *ElementSelect) Resource() *Resource {
+	return nil
 }
 
 // ResourceID returns the resources
 //
 // Returns:
 //   - Resource: resource
-func (this *ElementSelect) Resources() map[Resource]bool {
-	res := make(map[Resource]bool)
+func (this *ElementSelect) Resources() map[*Resource]bool {
+	res := make(map[*Resource]bool)
 
 	for _, c := range this.cases {
 		res[c.Resource()] = true
@@ -730,7 +725,7 @@ func (this *ElementSelect) Copy(trace *Trace, mapping map[int]Element, keep bool
 
 	if !keep {
 		elem := &ElementSelect{
-			ElementBase:     this.ElementBase.Copy(trace),
+			ElementBase:     this.ElementBase.CopyBase(trace),
 			tPre:            0,
 			tPost:           0,
 			objId:           this.objId,
@@ -762,7 +757,7 @@ func (this *ElementSelect) Copy(trace *Trace, mapping map[int]Element, keep bool
 	}
 
 	elem := &ElementSelect{
-		ElementBase:     this.ElementBase.Copy(trace),
+		ElementBase:     this.ElementBase.CopyBase(trace),
 		tPre:            this.tPre,
 		tPost:           this.tPost,
 		objId:           this.objId,

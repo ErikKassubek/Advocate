@@ -114,7 +114,7 @@ func parseNew(elem *trace.ElementAlloc) {
 			GlobalID:  elem.Pos().String(),
 			LocalID:   elem.ResourceID(),
 			CloseInfo: f_gfuzz.Never,
-			QSize:     elem.GetNum(),
+			QSize:     elem.GetInfo(),
 			MaxQCount: 0,
 		}
 

@@ -1,7 +1,7 @@
 // Copyright (c) 2024 Erik Kassubek
 //
-// File: /advocate/trace/routineEnd.go
-// Brief: Struct and functions for wait group operations in the trace
+// File: /advocate/trace/mutex.go
+// Brief: Struct and functions for mutex operations in the trace
 //
 // Author: Erik Kassubek
 //
@@ -10,45 +10,43 @@
 package trace
 
 import (
-	"advocate/analysis/hb/a_clock"
-	"advocate/utils/flags"
 	"errors"
 	"fmt"
 	"math"
 	"strconv"
-)
 
-// OpWait enum
-type OpWait int
+	"advocate/analysis/hb/a_clock"
+	"advocate/utils/flags"
+)
 
 // ========================================================
 // MARK: Data
 // ========================================================
 
-// ElementWait is a trace element for a wait group statement
+// ElementMutex is a trace element for a mutex
 //
 // Fields:
-//   - objId int: The id of the wait group
-//   - op OperationType: The operation on the wait group
-//   - tPre int: The timestamp at the start of the event
-//   - tPost int: The timestamp at the end of the event
+//   - objId int: The id of the mutex
+//   - tReq int: The timestamp at the start of the event
+//   - tCom int: The timestamp at the end of the event
 //   - pos position: code position
 //   - ci *concInfo: concurrency info
-//   - delta int: The delta of the wait group
-//   - val int: The value of the wait group
+//   - op ObjectType: The operation on the mutex
+//   - suc bool: Whether the operation was successful (only for trylock else always true)
 //   - function *ElementFunc: the function the operation is in
-//   - pan bool: caused a panic
-type ElementWait struct {
+//   - pan bool: caused panic
+//   - partner *ElementMutex: for lock the unlock that unlocks it, for unlock the lock it unlocks. Can be nil
+type ElementMutex struct {
 	ElementBase
 
 	objId    int
-	op       OperationType
-	tPre     int
-	tPost    int
+	tReq     int
+	tCom     int
 	pos      Position
 	ci       *concInfo
-	delta    int
-	val      int
+	op       OperationType
+	suc      bool
+	partner  *ElementMutex
 	function *ElementFunc
 	pan      bool
 }
@@ -57,28 +55,28 @@ type ElementWait struct {
 // MARK: Constructor
 // ========================================================
 
-// AddTraceElementWait adds a new wait group element to the main trace
+// AddTraceElementMutex adds a new mutex element to the main trace
 //
 // Parameter:
 //   - routine int: The routine id
-//   - tPre string: The timestamp at the start of the event
-//   - tPost string: The timestamp at the end of the event
-//   - id string: The id of the wait group
-//   - opW string: The operation on the wait group
-//   - delta string: The delta of the wait group
-//   - val string: The value of the wait group
-//   - pos string: The position of the wait group in the code
-//   - pan string: Caused a panic
-func (this *Trace) AddTraceElementWait(routine int, tPre,
-	tPost, id, opW, delta, val, pos, pan string) error {
-	tPreInt, err := strconv.Atoi(tPre)
+//   - tReq string: The timestamp at the start of the event
+//   - tCom string: The timestamp at the end of the event
+//   - id string: The id of the mutex
+//   - opM string: The operation on the mutex
+//   - suc string: Whether the operation was successful (only for trylock else always true)
+//   - pos string: The position of the mutex operation in the code
+//   - pan string: Cased a panic
+func (this *Trace) AddTraceElementMutex(routine int, tReq string,
+	tCom string, id string, opM string, suc string,
+	pos string, pan string) error {
+	tReqInt, err := strconv.Atoi(tReq)
 	if err != nil {
-		return errors.New("tPre is not an integer")
+		return errors.New("tReq is not an integer")
 	}
 
-	tPostInt, err := strconv.Atoi(tPost)
+	tComInt, err := strconv.Atoi(tCom)
 	if err != nil {
-		return errors.New("tPost is not an integer")
+		return errors.New("tCom is not an integer")
 	}
 
 	idInt, err := strconv.Atoi(id)
@@ -86,23 +84,27 @@ func (this *Trace) AddTraceElementWait(routine int, tPre,
 		return errors.New("id is not an integer")
 	}
 
-	deltaInt, err := strconv.Atoi(delta)
-	if err != nil {
-		return errors.New("delta is not an integer")
+	var opMVal OperationType
+	switch opM {
+	case "L":
+		opMVal = MutexLock
+	case "R":
+		opMVal = MutexRLock
+	case "T":
+		opMVal = MutexTryLock
+	case "Y":
+		opMVal = MutexTryRLock
+	case "U":
+		opMVal = MutexUnlock
+	case "N":
+		opMVal = MutexRUnlock
+	default:
+		return errors.New("opM is not a valid operation")
 	}
 
-	opWOp := None
-	if opW == "W" {
-		opWOp = WaitWait
-	} else if deltaInt > 0 {
-		opWOp = WaitAdd
-	} else {
-		opWOp = WaitDone
-	}
-
-	valInt, err := strconv.Atoi(val)
+	sucBool, err := strconv.ParseBool(suc)
 	if err != nil {
-		return errors.New("val is not an integer")
+		return errors.New("suc is not a boolean")
 	}
 
 	file, line, err := PosFromPosString(pos)
@@ -115,38 +117,37 @@ func (this *Trace) AddTraceElementWait(routine int, tPre,
 		panBool = true
 	}
 
-	elem := ElementWait{
+	elem := ElementMutex{
 		ElementBase: this.newElementBase(this, routine),
-		tPre:        tPreInt,
-		tPost:       tPostInt,
+		tReq:        tReqInt,
+		tCom:        tComInt,
 		objId:       idInt,
-		op:          opWOp,
-		delta:       deltaInt,
-		val:         valInt,
+		op:          opMVal,
+		suc:         sucBool,
 		pos:         NewPosition(file, line),
 		ci:          newConcInfo(),
 		function:    getLastCall(routine),
 		pan:         panBool,
 	}
 
-	this.AddElement(&elem)
-
-	return nil
-}
-
-// Return an empty wait element with an id. Mainly used for source/drain in
-// st-graph to detect potential negative wait group
-//
-// Parameter:
-//   - id int: the id of the element
-//
-// Returns:
-//   - ElementWait: the wait element
-func EmptyWait(id int) ElementWait {
-	return ElementWait{
-		ElementBase: ElementBase{id: id},
-		objId:       id,
+	// Partner
+	switch opMVal {
+	case MutexLock, MutexRLock:
+		this.lastMutexAcq[idInt] = &elem
+	case MutexTryLock, MutexTryRLock:
+		if sucBool {
+			this.lastMutexAcq[idInt] = &elem
+		}
+	case MutexUnlock, MutexRUnlock:
+		partner := this.lastMutexAcq[idInt]
+		if partner != nil {
+			elem.partner = partner
+			partner.partner = &elem
+		}
 	}
+
+	this.AddElement(&elem)
+	return nil
 }
 
 // ========================================================
@@ -157,7 +158,7 @@ func EmptyWait(id int) ElementWait {
 //
 // Returns:
 //   - int: The id of the element
-func (this *ElementWait) ResourceID() int {
+func (this *ElementMutex) ResourceID() int {
 	return this.objId
 }
 
@@ -165,8 +166,8 @@ func (this *ElementWait) ResourceID() int {
 //
 // Returns:
 //   - Resource: resource
-func (this *ElementWait) Resource() Resource {
-	return this.trace.resources[this.objId]
+func (this *ElementMutex) Resource() *Resource {
+	return this.resource
 }
 
 // ========================================================
@@ -180,20 +181,20 @@ func (this *ElementWait) Resource() Resource {
 //
 // Returns:
 //   - int: The tPre of the element
-func (this *ElementWait) T(t timeType) int {
+func (this *ElementMutex) T(t timeType) int {
 	switch t {
 	case Request:
-		return this.tPre
+		return this.tReq
 	case Commit:
-		return this.tPost
+		return this.tCom
 	case Sorting:
-		if this.tPost == 0 {
+		if this.tCom == 0 {
 			return math.MaxInt
 		}
-		return this.tPost
+		return this.tCom
 	}
 
-	return this.tPost
+	return this.tCom
 }
 
 // SetT sets the tPre and tPost of the element
@@ -201,17 +202,17 @@ func (this *ElementWait) T(t timeType) int {
 // Parameter:
 //   - t timeType: type of time to set
 //   - time int: The tPre and tPost of the element
-func (this *ElementWait) SetT(t timeType, time int) {
+func (this *ElementMutex) SetT(t timeType, time int) {
 	switch t {
 	case Request:
-		this.tPre = time
-		if this.tPost != 0 && this.tPost < time {
-			this.tPost = time
+		this.tReq = time
+		if this.tCom != 0 && this.tCom < time {
+			this.tCom = time
 		}
 	case Commit:
-		this.tPost = time
-		if time != 0 && this.tPre > time {
-			this.tPre = time
+		this.tCom = time
+		if time != 0 && this.tReq > time {
+			this.tReq = time
 		}
 	case Sorting, Both:
 		this.SetT(Request, time)
@@ -224,10 +225,10 @@ func (this *ElementWait) SetT(t timeType, time int) {
 //
 // Parameter:
 //   - tSort int: The timer of the element
-func (this *ElementWait) SetTWithoutNotExecuted(tSort int) {
+func (this *ElementMutex) SetTWithoutNotExecuted(tSort int) {
 	this.SetT(Request, tSort)
-	if this.tPost != 0 {
-		this.tPost = tSort
+	if this.tCom != 0 {
+		this.tCom = tSort
 	}
 }
 
@@ -235,8 +236,8 @@ func (this *ElementWait) SetTWithoutNotExecuted(tSort int) {
 //
 // Returns:
 //   - bool: true if committed, false if not
-func (this *ElementWait) Committed() bool {
-	return this.tPost != 0
+func (this *ElementMutex) Committed() bool {
+	return this.tCom != 0
 }
 
 // ========================================================
@@ -247,7 +248,7 @@ func (this *ElementWait) Committed() bool {
 //
 // Returns:
 //   - position: the position
-func (this *ElementWait) Pos() Position {
+func (this *ElementMutex) Pos() Position {
 	return this.pos
 }
 
@@ -255,7 +256,7 @@ func (this *ElementWait) Pos() Position {
 //
 // Returns:
 //   - The file of the element
-func (this *ElementWait) File() string {
+func (this *ElementMutex) File() string {
 	return this.pos.file
 }
 
@@ -263,7 +264,7 @@ func (this *ElementWait) File() string {
 //
 // Returns:
 //   - The line of the element
-func (this *ElementWait) Line() int {
+func (this *ElementMutex) Line() int {
 	return this.pos.line
 }
 
@@ -271,42 +272,46 @@ func (this *ElementWait) Line() int {
 // MARK: Operation
 // ========================================================
 
-// Type returns the string representation of the object type
+// Type returns the object type
 //
 // Parameter:
 //   - operation bool: if true get the operation code, otherwise only the primitive code
 //
 // Returns:
 //   - ObjectType: the object type
-func (this *ElementWait) Type(operation bool) OperationType {
+func (this *ElementMutex) Type(operation bool) OperationType {
 	if !operation {
-		return Wait
+		return Mutex
 	}
 
 	return this.op
 }
 
-// IsWait returns if the operation is a wait op
-//
-// Returns:
-//   - bool: True if the operation is a wait op
-func (this *ElementWait) IsWait() bool {
-	return this.op == WaitWait
+func (this *ElementMutex) IsAcq() bool {
+	return this.op == MutexLock || this.op == MutexRLock || this.op == MutexTryLock || this.op == MutexTryRLock
+}
+
+func (this *ElementMutex) IsRel() bool {
+	return this.op == MutexUnlock || this.op == MutexRUnlock
 }
 
 // ========================================================
 // MARK: Request (gui)
 // ========================================================
 
-func (this *ElementWait) CanBeRequest() bool {
-	return this.op == WaitWait
+func (this *ElementMutex) CanBeRequest() bool {
+	switch this.op {
+	case MutexLock, MutexRLock:
+		return true
+	}
+	return false
 }
 
 // ========================================================
 // MARK: Panic
 // ========================================================
 
-func (this *ElementWait) Pan() bool {
+func (this *ElementMutex) Pan() bool {
 	return this.pan
 }
 
@@ -321,7 +326,7 @@ func (this *ElementWait) Pan() bool {
 //
 // Returns:
 //   - bool: true if it is the same operation, false otherwise
-func (this *ElementWait) IsEqual(elem Element) bool {
+func (this *ElementMutex) IsEqual(elem Element) bool {
 	return this.objId == elem.ResourceID() && this.id == elem.ID()
 }
 
@@ -332,9 +337,9 @@ func (this *ElementWait) IsEqual(elem Element) bool {
 //   - elem Element: the element to compare against
 //
 // Returns:
-//   - bool: true if at and elem are operations on the same w3ait group
-func (this *ElementWait) IsSameElement(elem Element) bool {
-	if elem.Type(false) != Wait {
+//   - bool: true if at and elem are operations on the same mutex
+func (this *ElementMutex) IsSameElement(elem Element) bool {
+	if elem.Type(false) != Mutex {
 		return false
 	}
 
@@ -349,74 +354,75 @@ func (this *ElementWait) IsSameElement(elem Element) bool {
 //
 // Returns:
 //   - string: The simple string representation of the element
-func (this *ElementWait) String() string {
-	res := "W,"
-	res += strconv.Itoa(this.tPre) + "," + strconv.Itoa(this.tPost) + ","
+func (this *ElementMutex) String() string {
+	res := "M,"
+	res += strconv.Itoa(this.tReq) + "," + strconv.Itoa(this.tCom) + ","
 	res += strconv.Itoa(this.objId) + ","
-	switch this.op {
-	case WaitAdd, WaitDone:
-		res += "A,"
-	case WaitWait:
-		res += "W,"
-	}
 
-	res += strconv.Itoa(this.delta) + "," + strconv.Itoa(this.val)
+	res += string(string(this.op)[1])
+
+	if this.suc {
+		res += ",t"
+	} else {
+		res += ",f"
+	}
 	res += "," + this.Pos().String()
 	return res
 }
 
-func (this *ElementWait) StringLocal() string {
-	res := "W,"
-	res += strconv.Itoa(this.tPre) + "," + strconv.Itoa(this.tPost) + ","
+func (this *ElementMutex) StringLocal() string {
+	res := "M,"
+	res += strconv.Itoa(this.tReq) + "," + strconv.Itoa(this.tCom) + ","
 	res += strconv.Itoa(this.objId) + ","
-	switch this.op {
-	case WaitAdd, WaitDone:
-		res += "A,"
-	case WaitWait:
-		res += "W,"
-	}
 
-	res += strconv.Itoa(this.delta) + "," + strconv.Itoa(this.val)
+	res += string(string(this.op)[1])
+
+	if this.suc {
+		res += ",t"
+	} else {
+		res += ",f"
+	}
 	res += "," + this.Pos().Short()
 	return res
 }
 
+// String returns the simple string representation of the element with leading routine
+//
 // Returns:
 //   - string: The simple string representation of the element with leading routine
-func (this *ElementWait) StringDebug() string {
+func (this *ElementMutex) StringDebug() string {
 	routine := fmt.Sprintf("%4d", this.RoutineID())
 	if this.ElementBase.init {
 		routine = "   *"
 	}
 	res := fmt.Sprintf("%s@%s", routine, this.String())
-
 	if this.pan {
 		res += ",🗲"
 	}
+
 	return res
 }
 
-// StringGui returns the simple string representation of the element
+// StringGui returns the gui string representation of the element
 //
 // Returns:
-//   - string: The simple string representation of the element
-func (this *ElementWait) StringGui() string {
-	res := "W,"
+//   - string: The gui string representation of the element
+func (this *ElementMutex) StringGui() string {
+	res := "M,"
 	res += strconv.Itoa(this.Resource().shortID) + ","
-	switch this.op {
-	case WaitAdd, WaitDone:
-		res += "A,"
-	case WaitWait:
-		res += "W,"
-	}
 
-	res += strconv.Itoa(this.delta) + "," + strconv.Itoa(this.val)
+	res += string(string(this.op)[1])
+
+	if this.suc {
+		res += ",t"
+	} else {
+		res += ",f"
+	}
 	res += "\n" + this.Pos().Short()
 
 	if this.pan {
 		res += ",🗲"
 	}
-	return res
 
 	return res
 }
@@ -425,7 +431,7 @@ func (this *ElementWait) StringGui() string {
 //
 // Returns:
 //   - string: The minimal string representation of the element
-func (this *ElementWait) StringMin() string {
+func (this *ElementMutex) StringMin() string {
 	pos := this.Pos().Short()
 	if !flags.ShowFile {
 		pos = fmt.Sprintf("%d", this.Pos().Line())
@@ -440,13 +446,11 @@ func (this *ElementWait) StringMin() string {
 	return res
 }
 
-// String returns the simple string representation of the element with leading routine
-
 // ========================================================
 // MARK: Function
 // ========================================================
 
-func (this *ElementWait) Function() *ElementFunc {
+func (this *ElementMutex) Function() *ElementFunc {
 	return this.function
 }
 
@@ -459,7 +463,7 @@ func (this *ElementWait) Function() *ElementFunc {
 // Parameter:
 //   - weak bool: set the weak wv
 //   - cl *clock.VectorClock: the vector clock
-func (this *ElementWait) SetVc(weak a_clock.VcType, cl *a_clock.VectorClock) {
+func (this *ElementMutex) SetVc(weak a_clock.VcType, cl *a_clock.VectorClock) {
 	this.ci.setVC(weak, cl)
 }
 
@@ -470,7 +474,7 @@ func (this *ElementWait) SetVc(weak a_clock.VcType, cl *a_clock.VectorClock) {
 //
 // Returns:
 //   - VectorClock: The vector clock of the element
-func (this *ElementWait) VC(weak a_clock.VcType) *a_clock.VectorClock {
+func (this *ElementMutex) VC(weak a_clock.VcType) *a_clock.VectorClock {
 	return this.ci.getVC(weak)
 }
 
@@ -478,12 +482,12 @@ func (this *ElementWait) VC(weak a_clock.VcType) *a_clock.VectorClock {
 // If not set, it returns -1
 //
 // Parameter:
-//   - vcType a_clock.VcType: weak or strong
+//   - vcType a_clock.VcTypeL weak or strong vc
 //   - sameElem bool: only operation on the same variable
 //
 // Returns:
 //   - number of concurrent element, or -1
-func (this *ElementWait) NumberConcurrent(vcType a_clock.VcType, sameElem bool) int {
+func (this *ElementMutex) NumberConcurrent(vcType a_clock.VcType, sameElem bool) int {
 	return this.ci.GetNumberConcurrent(vcType, sameElem)
 }
 
@@ -491,9 +495,9 @@ func (this *ElementWait) NumberConcurrent(vcType a_clock.VcType, sameElem bool) 
 //
 // Parameter:
 //   - c int: the number of concurrent elements
-//   - vcType a_clock.VcType: weak or strong
+//   - vcType a_clock.VcTypeL weak or strong vc
 //   - sameElem bool: only operation on the same variable
-func (this *ElementWait) SetNumberConcurrent(c int, vcType a_clock.VcType, sameElem bool) {
+func (this *ElementMutex) SetNumberConcurrent(c int, vcType a_clock.VcType, sameElem bool) {
 	this.ci.SetNumberConcurrent(c, vcType, sameElem)
 }
 
@@ -505,12 +509,12 @@ func (this *ElementWait) SetNumberConcurrent(c int, vcType a_clock.VcType, sameE
 //
 // Returns:
 //   - The replay id
-func (this *ElementWait) ReplayID() string {
+func (this *ElementMutex) ReplayID() string {
 	return fmt.Sprintf("%d:%s:%d", this.routineId, this.pos.file, this.pos.line)
 }
 
 // Replayable returns if element can be part of replay
-func (this *ElementWait) Replayable() bool {
+func (this *ElementMutex) Replayable() bool {
 	return true
 }
 
@@ -521,48 +525,74 @@ func (this *ElementWait) Replayable() bool {
 // Copy the element
 //
 // Parameter:
+//   - trace *Trace: the new trace
 //   - mapping map[string]Element: map containing all already copied elements.
 //   - keep bool: if true, keep vc and order information
 //
 // Returns:
 //   - TraceElement: The copy of the element
-func (this *ElementWait) Copy(trace *Trace, mapping map[int]Element, keep bool) Element {
+func (this *ElementMutex) Copy(trace *Trace, mapping map[int]Element, keep bool) Element {
+	id := this.ID()
+	if existing, ok := mapping[id]; ok {
+		return existing
+	}
+
 	if !keep {
-		return &ElementWait{
-			ElementBase: this.ElementBase.Copy(trace),
-			tPre:        0,
-			tPost:       0,
+		newMut := ElementMutex{
+			ElementBase: this.ElementBase.CopyBase(trace),
+			tReq:        0,
+			tCom:        0,
 			objId:       this.objId,
 			op:          this.op,
-			delta:       this.delta,
-			val:         0,
+			suc:         true,
 			pos:         this.pos.copy(),
 			ci:          newConcInfo(),
 			function:    this.function.CopyFunc(trace, mapping, keep),
 			pan:         this.pan,
 		}
+
+		mapping[id] = &newMut
+
+		var newPartner *ElementMutex
+		if this.partner != nil {
+			newPartner = this.partner.Copy(trace, mapping, keep).(*ElementMutex)
+		}
+
+		newMut.partner = newPartner
+
+		return &newMut
 	}
 
-	return &ElementWait{
-		ElementBase: this.ElementBase.Copy(trace),
-		tPre:        this.tPre,
-		tPost:       this.tPost,
+	newMut := ElementMutex{
+		ElementBase: this.ElementBase.CopyBase(trace),
+		tReq:        this.tReq,
+		tCom:        this.tCom,
 		objId:       this.objId,
 		op:          this.op,
-		delta:       this.delta,
-		val:         this.val,
+		suc:         this.suc,
 		pos:         this.pos.copy(),
 		ci:          this.ci.copy(),
 		function:    this.function.CopyFunc(trace, mapping, keep),
 		pan:         this.pan,
 	}
+
+	mapping[id] = &newMut
+
+	var newPartner *ElementMutex
+	if this.partner != nil {
+		newPartner = this.partner.Copy(trace, mapping, keep).(*ElementMutex)
+	}
+
+	newMut.partner = newPartner
+
+	return &newMut
 }
 
 // ========================================================
 // MARK: Valid
 // ========================================================
 
-func (this *ElementWait) IsValid() bool {
+func (this *ElementMutex) IsValid() bool {
 	return this != nil
 }
 
@@ -570,20 +600,34 @@ func (this *ElementWait) IsValid() bool {
 // MARK: Others
 // ========================================================
 
-// GetDelta returns the delta of the element. The delta is the value by which the counter
-// of the wait has been changed. For Add the delta is > 0, for Done it is -1,
-// for Wait it is 0
+// IsLock returns if the element is a lock operation
 //
 // Returns:
-//   - int: the delta of the wait element
-func (this *ElementWait) GetDelta() int {
-	return this.delta
+//   - bool: If the element is a lock operation
+func (this *ElementMutex) IsLock() bool {
+	return this.op == MutexLock || this.op == MutexRLock || this.op == MutexTryLock || this.op == MutexTryRLock
 }
 
-// SetVal sets the value of the internal counter
+// IsSuc returns whether the locking was successful of the element
+//
+// Returns:
+//   - For trylock wether it was successful, otherwise always true
+func (this *ElementMutex) IsSuc() bool {
+	return this.suc
+}
+
+// IsSuc sets whether the locking was successful of the element
 //
 // Parameter:
-//   - v int: the new value
-func (this *ElementWait) SetVal(v int) {
-	this.val = v
+//   - s bool: For trylock wether it was successful, otherwise always true
+func (this *ElementMutex) SetSuc(s bool) {
+	this.suc = s
+}
+
+// IsSuc returns the partner of the operation
+//
+// Returns:
+//   - *ElementMutex: for lock the unlock that unlocks it, for unlock the lock that unlocks it
+func (this *ElementMutex) Partner() *ElementMutex {
+	return this.partner
 }

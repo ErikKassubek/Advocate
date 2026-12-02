@@ -35,7 +35,6 @@ import (
 //   - ci *concInfo: concurrency info
 //   - oID int: The id of the other communication
 //   - cl bool: Whether the channel has closed
-//   - qSize int: The size of the channel queue
 //   - qCount int: The number of elements in the queue after the operation
 //   - sel *traceElementSelect: The select operation, if the channel operation
 //     is part of a select, otherwise nil
@@ -54,7 +53,6 @@ type ElementChannel struct {
 	ci       *concInfo
 	oID      int
 	cl       bool
-	qSize    int
 	qCount   int
 	sel      *ElementSelect
 	selIndex int
@@ -77,14 +75,13 @@ type ElementChannel struct {
 //   - opC string: The operation on the channel
 //   - cl string: Whether the channel was finished because it was closed
 //   - oId string: The id of the other communication
-//   - qSize string: The size of the channel queue
 //   - qCount string: The number of elements in the queue
 //   - pos string: The position of the channel operation in the code
 //
 // Returns:
 //   - error
 func (this *Trace) AddTraceElementChannel(routine int, tReq string,
-	tCom string, id string, opC string, cl string, oID string, qSize string,
+	tCom string, id string, opC string, cl string, oID string,
 	qCount string, pos string, pan string) error {
 
 	tReqInt, err := strconv.Atoi(tReq)
@@ -127,11 +124,6 @@ func (this *Trace) AddTraceElementChannel(routine int, tReq string,
 		return errors.New("oId is not an integer")
 	}
 
-	qSizeInt, err := strconv.Atoi(qSize)
-	if err != nil {
-		return fmt.Errorf("qSize '%s' is not an integer", qSize)
-	}
-
 	qCountInt, err := strconv.Atoi(qCount)
 	if err != nil {
 		return fmt.Errorf("qCount '%s' is not an integer", qCount)
@@ -155,7 +147,6 @@ func (this *Trace) AddTraceElementChannel(routine int, tReq string,
 		op:          opCInt,
 		cl:          clBool,
 		oID:         oIDInt,
-		qSize:       qSizeInt,
 		qCount:      qCountInt,
 		pos:         NewPosition(file, line),
 		selIndex:    -1,
@@ -186,8 +177,8 @@ func (this *ElementChannel) ResourceID() int {
 //
 // Returns:
 //   - Resource: resource
-func (this *ElementChannel) Resource() Resource {
-	return this.trace.resources[this.objId]
+func (this *ElementChannel) Resource() *Resource {
+	return this.resource
 }
 
 // ========================================================
@@ -451,7 +442,7 @@ func (this *ElementChannel) toStringSep(sep string, sel bool) string {
 		posStr = sep + this.Pos().String()
 	}
 
-	return fmt.Sprintf("C%s%s%d%s%s%s%s%s%d%s%d%s%d%s", timeString, sep, this.objId, sep, op, sep, cl, sep, this.oID, sep, this.qSize, sep, this.qCount, posStr)
+	return fmt.Sprintf("C%s%s%d%s%s%s%s%s%d%s%d%s", timeString, sep, this.objId, sep, op, sep, cl, sep, this.oID, sep, this.qCount, posStr)
 }
 
 func (this *ElementChannel) StringLocal() string {
@@ -473,7 +464,7 @@ func (this *ElementChannel) StringLocal() string {
 
 	sep := ","
 
-	return fmt.Sprintf("C%s%s%d%s%s%s%s%s%d%s%d%s%d%s", timeString, sep, this.objId, sep, op, sep, cl, sep, this.oID, sep, this.qSize, sep, this.qCount, posStr)
+	return fmt.Sprintf("C%s%s%d%s%s%s%s%s%d%s%d%s", timeString, sep, this.objId, sep, op, sep, cl, sep, this.oID, sep, this.qCount, posStr)
 }
 
 // String returns the simple string representation of the element with leading routine
@@ -622,14 +613,13 @@ func (this *ElementChannel) Copy(trace *Trace, mapping map[int]Element, keep boo
 
 	if !keep {
 		newCh := ElementChannel{
-			ElementBase: this.ElementBase.Copy(trace),
+			ElementBase: this.ElementBase.CopyBase(trace),
 			tReq:        0,
 			tCom:        0,
 			objId:       this.objId,
 			op:          this.op,
 			cl:          false,
 			oID:         0,
-			qSize:       this.qSize,
 			qCount:      0,
 			pos:         this.pos.copy(),
 			selIndex:    this.selIndex,
@@ -657,14 +647,13 @@ func (this *ElementChannel) Copy(trace *Trace, mapping map[int]Element, keep boo
 	}
 
 	newCh := ElementChannel{
-		ElementBase: this.ElementBase.Copy(trace),
+		ElementBase: this.ElementBase.CopyBase(trace),
 		tReq:        this.tReq,
 		tCom:        this.tCom,
 		objId:       this.objId,
 		op:          this.op,
 		cl:          this.cl,
 		oID:         this.oID,
-		qSize:       this.qSize,
 		qCount:      this.qCount,
 		pos:         this.pos.copy(),
 		selIndex:    this.selIndex,
@@ -724,7 +713,7 @@ func (this *ElementChannel) GetOID() int {
 // Returns:
 //   - bool: Whether the channel operation is buffered
 func (this *ElementChannel) IsBuffered() bool {
-	return this.qSize != 0
+	return this.QSize() != 0
 }
 
 // GetQCount returns the number of elems in the queue after the operation
@@ -743,12 +732,12 @@ func (this *ElementChannel) SetQCount(qc int) {
 	this.qCount = qc
 }
 
-// GetQSize returns the size of the buffer
+// QSize returns the size of the buffer
 //
 // Returns:
 //   - int: the size of the buffer
-func (this *ElementChannel) GetQSize() int {
-	return this.qSize
+func (this *ElementChannel) QSize() int {
+	return this.resource.info
 }
 
 // GetSelect returns the select the element is a part of, if it is not part

@@ -157,7 +157,7 @@ func Send(ch *trace.ElementChannel) {
 	}
 
 	id := ch.ResourceID()
-	qSize := ch.GetQSize()
+	qSize := ch.QSize()
 	qCount := ch.GetQCount()
 
 	r := a_base.MostRecentSend[routine][id]
@@ -211,7 +211,7 @@ func Send(ch *trace.ElementChannel) {
 func Recv(ch *trace.ElementChannel, vc, wVc map[int]*a_clock.VectorClock) {
 	id := ch.ResourceID()
 	routine := ch.RoutineID()
-	qSize := ch.GetQSize()
+	qSize := ch.QSize()
 
 	if !ch.Committed() {
 		vc[routine].Inc(routine)

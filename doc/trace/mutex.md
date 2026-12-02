@@ -7,7 +7,7 @@ The locking and unlocking of sync.(rw)-mutexes is recorded in the trace where it
 The basic form of the trace element is
 
 ```
-M,[tPre],[tPost],[id],[rw],[opM],[suc],[pos]
+M,[tPre],[tPost],[id],[opM],[suc],[pos]
 ```
 
 where `M` identifies the element as a mutex element.
@@ -18,8 +18,6 @@ The other fields are set as follows:
 - [tPost] $\in \mathbb N$: This is the value of the global counter when the mutex has finished its operation. For lock operations this can be either if the lock was successfully acquired or if the routines continues its execution without
   acquiring the lock in case of a trylock.
 - [id] $\in \mathbb N$: This is the unique id identifying this mutex
-- [rw]: This field records, whether the mutex is an rw mutex ([rw] = `t`) or not
-  ([rw] = `f`)
 - [opM]: This field shows the operation of the element. Those can be
   - [opM] = `L`: Lock
   - [opM] = `R`: RLock

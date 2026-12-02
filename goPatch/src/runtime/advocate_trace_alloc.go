@@ -18,27 +18,27 @@ package runtime
 //   - tPost int64: time when the operation finished
 //   - res AdvocateTraceResource: the resource the op is applied to
 //   - op Opertions: type of created primitive
-//   - qSizeu int: for channel the buffer size, for all other type always 0
+//   - info int: for channel the buffer size, for mutex 0 for mutex, 1 for rwmutex for all other type always 0
 //   - file string: file where the operation occurred
 //   - line int: line where the operation occurred
 type AdvocateTraceAlloc struct {
-	t     int64
-	res   AdvocateTraceResource
-	qSize int
-	file  string
-	line  int
-	op    Operation
+	t    int64
+	res  AdvocateTraceResource
+	info int
+	file string
+	line int
+	op   Operation
 }
 
 /*
  * AdvocateAlloc adds a channel make to the trace.
  * Args:
  *  opjType string: object type. Must be qualt to string(Operation)
- *  qSizeum int: for channel the buffer size, for all other type always 0
+ *  info int: for channel the buffer size, for mutex 0 for mutex and 1 for rwmutex, for all other type always 0
  * Return:
  * 	(int): id for the channel
  */
-func AdvocateAlloc(objType string, qSize int) uint64 {
+func AdvocateAlloc(objType string, info int) uint64 {
 	if AdvocateTracingDisabled {
 		return 0
 	}
@@ -72,12 +72,12 @@ func AdvocateAlloc(objType string, qSize int) uint64 {
 	res := AdvocateTraceResource{id: id, addr: nil}
 
 	elem := AdvocateTraceAlloc{
-		t:     timer,
-		res:   res,
-		file:  file,
-		line:  line,
-		qSize: qSize,
-		op:    op,
+		t:    timer,
+		res:  res,
+		file: file,
+		line: line,
+		info: info,
+		op:   op,
 	}
 
 	insertIntoTrace(elem)
@@ -107,7 +107,7 @@ func (self AdvocateTraceAlloc) toString() string {
 		operationType = "A"
 	}
 
-	return buildTraceElemString("N", self.t, self.res.id, operationType, self.qSize, posToString(self.file, self.line), "-")
+	return buildTraceElemString("N", self.t, self.res.id, operationType, self.info, posToString(self.file, self.line), "-")
 }
 
 // Get the string representation for the primitive type

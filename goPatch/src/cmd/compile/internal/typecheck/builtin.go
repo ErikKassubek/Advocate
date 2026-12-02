@@ -258,20 +258,20 @@ var runtimeDecls = [...]struct {
 	{"advocateFunctionCall", funcTag, 9},
 	{"advocateFunctionReturn", funcTag, 9},
 	{"AdvocateAllocMutex", funcTag, 164},
-	{"AdvocateAllocCondVar", funcTag, 164},
-	{"AdvocateAllocWG", funcTag, 164},
-	{"AdvocateAllocOnce", funcTag, 164},
-	{"advocateControllFlow", funcTag, 165},
-	{"AdvocateInitTracing", funcTag, 166},
+	{"AdvocateAllocCondVar", funcTag, 165},
+	{"AdvocateAllocWG", funcTag, 165},
+	{"AdvocateAllocOnce", funcTag, 165},
+	{"advocateControllFlow", funcTag, 166},
+	{"AdvocateInitTracing", funcTag, 167},
 	{"AdvocateFinishTracing", funcTag, 9},
-	{"AdvocateInitReplay", funcTag, 167},
+	{"AdvocateInitReplay", funcTag, 168},
 	{"AdvocateFinishReplay", funcTag, 9},
-	{"AdvocateInitFuzzing", funcTag, 167},
+	{"AdvocateInitFuzzing", funcTag, 168},
 	{"AdvocateFinishFuzzing", funcTag, 9},
 }
 
 func runtimeTypes() []*types.Type {
-	var typs [168]*types.Type
+	var typs [169]*types.Type
 	typs[0] = types.ByteType
 	typs[1] = types.NewPtr(typs[0])
 	typs[2] = types.Types[types.TANY]
@@ -436,10 +436,11 @@ func runtimeTypes() []*types.Type {
 	typs[161] = newSig(params(typs[30], typs[30], typs[15]), nil)
 	typs[162] = types.NewArray(typs[0], 16)
 	typs[163] = newSig(params(typs[7], typs[67], typs[162], typs[30], typs[13], typs[71], typs[71]), params(typs[67]))
-	typs[164] = newSig(params(typs[7]), nil)
-	typs[165] = newSig(params(typs[30], typs[13], typs[13]), nil)
-	typs[166] = newSig(params(typs[13], typs[6]), nil)
-	typs[167] = newSig(params(typs[30], typs[13], typs[6]), nil)
+	typs[164] = newSig(params(typs[7], typs[13]), nil)
+	typs[165] = newSig(params(typs[7]), nil)
+	typs[166] = newSig(params(typs[30], typs[13], typs[13]), nil)
+	typs[167] = newSig(params(typs[13], typs[6]), nil)
+	typs[168] = newSig(params(typs[30], typs[13], typs[6]), nil)
 	return typs[:]
 }
 

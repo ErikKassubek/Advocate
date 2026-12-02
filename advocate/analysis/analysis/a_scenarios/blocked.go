@@ -146,7 +146,7 @@ func checkSelectDefaultOrTImer(tr *trace.Trace, b map[int]struct{}) []int {
 }
 
 // check for cyclic dependencies
-func checkCyclic(b map[int]struct{}, resources map[int][]trace.Resource) map[int]struct{} {
+func checkCyclic(b map[int]struct{}, resources map[int][]*trace.Resource) map[int]struct{} {
 	graph := map[int][]int{}
 	selfLoop := map[int]bool{}
 

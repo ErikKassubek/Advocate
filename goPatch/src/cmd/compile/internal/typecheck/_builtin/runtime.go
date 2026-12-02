@@ -315,7 +315,7 @@ func KeepAlive(interface{})
 // ADVOCATE-START
 func advocateFunctionCall()
 func advocateFunctionReturn()
-func AdvocateAllocMutex(unsafe.Pointer)
+func AdvocateAllocMutex(unsafe.Pointer, int)
 func AdvocateAllocCondVar(unsafe.Pointer)
 func AdvocateAllocWG(unsafe.Pointer)
 func AdvocateAllocOnce(unsafe.Pointer)

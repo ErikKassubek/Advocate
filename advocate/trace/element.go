@@ -28,7 +28,8 @@ type Element interface {
 	ID() int
 	setID(ID int)
 	ResourceID() int
-	Resource() Resource
+	Resource() *Resource
+	setResource(r *Resource)
 
 	T(t timeType) int
 	SetT(t timeType, time int)
@@ -113,6 +114,8 @@ type ElementBase struct {
 	init bool
 
 	request bool // can only be true if trace.request is true
+
+	resource *Resource
 }
 
 func (this *Trace) newElementBase(trace *Trace, routID int) ElementBase {
@@ -161,11 +164,23 @@ func (this *ElementBase) CanBeRequest() bool {
 	return false
 }
 
-// GetTraceID sets the trace id
+func (this *ElementBase) Resource() *Resource {
+	return this.resource
+}
+
+func (this *ElementBase) setResource(r *Resource) {
+	this.resource = r
+}
+
+func (this *ElementBase) ResourceID() int {
+	return -1
+}
+
+// copy
 //
 // Parameter:
 //   - ID int: the trace id
-func (e ElementBase) Copy(trace *Trace) ElementBase { // TODO: fix copy, especially alloc
+func (e ElementBase) CopyBase(trace *Trace) ElementBase { // TODO: fix copy, especially alloc
 	new_e := e
 	new_e.setTrace(trace)
 	return new_e
@@ -182,6 +197,103 @@ func (e ElementBase) Trace() *Trace {
 func (e ElementBase) setTrace(trace *Trace) {
 	e.trace = trace
 }
+
+// ========================================================
+// MARK: Base - Dummy to implement interface, DO NOT USE
+// ========================================================
+// func (this *ElementBase) Committed() bool { panic("used virtual function 'committed' on ElementBase") }
+
+// func (this *ElementBase) Copy(_ *Trace, _ map[int]Element, _ bool) Element {
+// 	panic("used virtual function 'copy' on ElementBase")
+// }
+
+// func (this *ElementBase) File() string { panic("used virtual function 'File' on ElementBase") }
+
+// func (this *ElementBase) Line() int { panic("used virtual function 'Line' on ElementBase") }
+
+// func (this *ElementBase) Pos() Position {
+// 	panic("used virtual function 'Pos' on ElementBase")
+// }
+
+// func (this *ElementBase) Function() *ElementFunc {
+// 	panic("used virtual function 'Function' on ElementBase")
+// }
+
+// func (this *ElementBase) IsEqual(_ Element) bool {
+// 	panic("used virtual function 'IsEqual' on ElementBase")
+// }
+
+// func (this *ElementBase) IsSameElement(_ Element) bool {
+// 	panic("used virtual function 'IsSameElement' on ElementBase")
+// }
+
+// func (this *ElementBase) IsValid() bool {
+// 	panic("used virtual function 'IsValid' on ElementBase")
+// }
+
+// func (this *ElementBase) NumberConcurrent(_ a_clock.VcType, _ bool) int {
+// 	panic("used virtual function 'NumberConcurrent' on ElementBase")
+// }
+
+// func (this *ElementBase) Pan() bool {
+// 	panic("used virtual function 'Pan' on ElementBase")
+// }
+
+// func (this *ElementBase) ReplayID() string {
+// 	panic("used virtual function 'ReplayID' on ElementBase")
+// }
+
+// func (this *ElementBase) Replayable() bool {
+// 	panic("used virtual function 'Replayable' on ElementBase")
+// }
+
+// func (this *ElementBase) SetNumberConcurrent(_ int, _ a_clock.VcType, _ bool) {
+// 	panic("used virtual function 'SetNumberConcurrent' on ElementBase")
+// }
+
+// func (this *ElementBase) SetT(_ timeType, _ int) {
+// 	panic("used virtual function 'SetT' on ElementBase")
+// }
+
+// func (this *ElementBase) T(_ timeType) int {
+// 	panic("used virtual function 'T' on ElementBase")
+// }
+
+// func (this *ElementBase) Type(bool) OperationType {
+// 	panic("used virtual function 'Type' on ElementBase")
+// }
+
+// func (this *ElementBase) SetTWithoutNotExecuted(_ int) {
+// 	panic("used virtual function 'SetTWithoutNotExecuted' on ElementBase")
+// }
+
+// func (this *ElementBase) VC(_ a_clock.VcType) *a_clock.VectorClock {
+// 	panic("used virtual function 'VC' on ElementBase")
+// }
+
+// func (this *ElementBase) SetVc(_ a_clock.VcType, _ *a_clock.VectorClock) {
+// 	panic("used virtual function 'SetVc' on ElementBase")
+// }
+
+// func (this *ElementBase) String() string {
+// 	panic("used virtual function 'String' on ElementBase")
+// }
+
+// func (this *ElementBase) StringDebug() string {
+// 	panic("used virtual function 'StringDebug' on ElementBase")
+// }
+
+// func (this *ElementBase) StringGui() string {
+// 	panic("used virtual function 'StringGui' on ElementBase")
+// }
+
+// func (this *ElementBase) StringLocal() string {
+// 	panic("used virtual function 'StringLocal' on ElementBase")
+// }
+
+// func (this *ElementBase) StringMin() string {
+// 	panic("used virtual function 'StringMin' on ElementBase")
+// }
 
 // ========================================================
 // MARK: Operation

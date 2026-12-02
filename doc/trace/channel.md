@@ -8,7 +8,7 @@ trace of the routine where they occur.
 The basic form of the trace element is
 
 ```
-C,[tPre],[tPost],[id],[opC],[cl],[oId],[qSize],[qCount],[pos]
+C,[tPre],[tPost],[id],[opC],[cl],[oId],[qCount],[pos]
 ```
 
 where `C` identifies the element as a channel element. The other fields are
@@ -25,7 +25,6 @@ set as follows:
 - [cl]: If this value is set to `t`, the operation was finished, because the channel was closed in another routine, while or before the channel was waiting at this operation. This means, that the operation was never really executed, even though tPost is not zero.
   This can only exist for send or receive. In other cases, this is `f`.
 - [oId] $\in \mathbb N$: This field shows the communication id. This can be used to connect corresponding communications. If a send and a receive on the same channel (same channel id) have the same [oId], a message was send from the send to the receive. For close this is always `0`
-- [qSize] $\in \mathbb N_0$: This is the size of the channel. For unbuffered channels this is `0`.
 - [qCount] $\in \mathbb N_0$: Number of elements in the queue after the operations was executed
 - [pos]: The last field show the position in the code, where the mutex operation
   was executed. It consists of the file and line number separated by a colon (:)
@@ -44,6 +43,6 @@ The recording of the channel operations is done in the
 queue, to determine, which send and receive operations are
 communication partners. Because of mutexes, that are already present in the original channel implementation,
 it is not possible to mix up these numbers.\
-For the send and receive operations two record functions are implemented. The first one ([AdvocateChanSendPre](../../goPatch/src/runtime/advocate_trace_channel.go#L59)) is called before the send or receive is executed. It records [tPre], [id], [opC], [qSize] and [pos].\
+For the send and receive operations two record functions are implemented. The first one ([AdvocateChanSendPre](../../goPatch/src/runtime/advocate_trace_channel.go#L59)) is called before the send or receive is executed. It records [tPre], [id], [opC] and [pos].\
 The other function ([AdvocateChanPost](../../goPatch/src/runtime/advocate_trace_channel.go#L126)) record [tPost] and [qCount].\
 As a close on a channel cannot block, it only needs one recording function. This function ([AdvocateChanClose](../../goPatch/src/runtime/advocate_trace_channel.go#L95)) records all needed values. For [tPre] and [tPost] the same value is set.

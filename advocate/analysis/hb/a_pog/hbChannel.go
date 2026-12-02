@@ -124,7 +124,7 @@ func Send(graph *PoGraph, ch *trace.ElementChannel) {
 	}
 
 	id := ch.ResourceID()
-	qSize := ch.GetQSize()
+	qSize := ch.QSize()
 	qCount := ch.GetQCount()
 
 	// direct communication without using the buffer
@@ -180,7 +180,7 @@ func Recv(graph *PoGraph, ch *trace.ElementChannel) {
 	}
 
 	id := ch.ResourceID()
-	qSize := ch.GetQSize()
+	qSize := ch.QSize()
 
 	newBuffer(gr, id, qSize)
 

@@ -31,7 +31,7 @@ func instInfoAlloc(inst *s_ssa.InstructionAlloc, rout int, elem trace.Element) *
 		return addPathInstr(rout, iwi)
 	}
 
-	resources := make(map[trace.Resource]bool)
+	resources := make(map[*trace.Resource]bool)
 	if res, ok := blocking.blockedResources[elem.ResourceID()]; ok {
 		resources[res] = true
 	}

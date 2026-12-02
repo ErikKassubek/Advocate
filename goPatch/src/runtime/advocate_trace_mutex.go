@@ -136,14 +136,35 @@ func (self AdvocateTraceMutex) isRw() bool {
 // Returns:
 //   - string: the string representation
 func (self AdvocateTraceMutex) toString() string {
-	opStr, rw := self.opRwToString()
+	opStr := ""
+
+	switch self.op {
+	case OperationMutexLock:
+		opStr = "L"
+	case OperationMutexUnlock:
+		opStr = "U"
+	case OperationMutexTryLock:
+		opStr = "T"
+	case OperationRWMutexLock:
+		opStr = "L"
+	case OperationRWMutexUnlock:
+		opStr = "U"
+	case OperationRWMutexTryLock:
+		opStr = "T"
+	case OperationRWMutexRLock:
+		opStr = "R"
+	case OperationRWMutexRUnlock:
+		opStr = "N"
+	case OperationRWMutexTryRLock:
+		opStr = "Y"
+	}
 
 	panStr := "-"
 	if self.pan {
 		panStr = "P"
 	}
 
-	return buildTraceElemString("M", self.tReq, self.tCom, self.res.id, rw, opStr, self.suc, posToString(self.file, self.line), panStr)
+	return buildTraceElemString("M", self.tReq, self.tCom, self.res.id, opStr, self.suc, posToString(self.file, self.line), panStr)
 }
 
 // Get the string representations for the operation and rw fields
@@ -163,22 +184,16 @@ func (self AdvocateTraceMutex) opRwToString() (string, string) {
 		opStr = "T"
 	case OperationRWMutexLock:
 		opStr = "L"
-		rw = "t"
 	case OperationRWMutexUnlock:
 		opStr = "U"
-		rw = "t"
 	case OperationRWMutexTryLock:
 		opStr = "T"
-		rw = "t"
 	case OperationRWMutexRLock:
 		opStr = "R"
-		rw = "t"
 	case OperationRWMutexRUnlock:
 		opStr = "N"
-		rw = "t"
 	case OperationRWMutexTryRLock:
 		opStr = "Y"
-		rw = "t"
 	}
 
 	return opStr, rw

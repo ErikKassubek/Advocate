@@ -78,7 +78,6 @@ func AdvocateChanReq(c *hchan, op Operation, isNil bool) int {
 		res:   res,
 		op:    op,
 		oId:   0,
-		qSize: c.dataqsiz,
 		file:  file,
 		line:  line,
 		isNil: isNil,
@@ -238,7 +237,7 @@ func (self AdvocateTraceChannel) toString() string {
 		panStr = "P"
 	}
 
-	return buildTraceElemString("C", self.tReq, self.tCom, idStr, opStr, self.cl, self.oId, self.qSize, self.qCount, posToString(self.file, self.line), panStr)
+	return buildTraceElemString("C", self.tReq, self.tCom, idStr, opStr, self.cl, self.oId, self.qCount, posToString(self.file, self.line), panStr)
 }
 
 // Get a string representation for the channel if it is used as a select case
@@ -262,7 +261,7 @@ func (self AdvocateTraceChannel) toStringForSelect() string {
 		idStr = uint64ToString(self.res.id)
 	}
 
-	return buildTraceElemStringSep(".", "C", idStr, opStr, self.cl, self.oId, self.qSize, self.qCount)
+	return buildTraceElemStringSep(".", "C", idStr, opStr, self.cl, self.oId, self.qCount)
 }
 
 // getOperation is a getter for the operation

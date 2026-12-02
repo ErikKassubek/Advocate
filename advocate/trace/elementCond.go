@@ -1,7 +1,7 @@
 // Copyright (c) 2024 Erik Kassubek
 //
-// File: /advocate/trace/once.go
-// Brief: Struct and functions for once operations in the trace
+// File: /advocate/trace/cond.go
+// Brief: Struct and functions for operations of conditional variables in the trace
 //
 // Author: Erik Kassubek
 //
@@ -10,37 +10,36 @@
 package trace
 
 import (
+	"advocate/analysis/hb/a_clock"
+	"advocate/utils/flags"
 	"errors"
 	"fmt"
 	"math"
 	"strconv"
-
-	"advocate/analysis/hb/a_clock"
-	"advocate/utils/flags"
 )
 
 // ========================================================
 // MARK: Data
 // ========================================================
 
-// ElementOnce is a trace element for a once
+// ElementCond is a trace element for a condition variable
 // Fields:
 //   - tReq int: The timestamp at the start of the event
 //   - tCom int: The timestamp at the end of the event
-//   - objId int: The id of the mutex
+//   - objId int: The id of the condition variable
+//   - op objectType: The operation on the condition variable
 //   - pos position: code position
-//   - ci *concInfo: concurrency info
-//   - suc bool: Whether the operation was successful
+//   - ci *concInfo: concurrency infocalculated
 //   - function *ElementFunc: the function the operation is in
-type ElementOnce struct {
+type ElementCond struct {
 	ElementBase
 
 	tReq     int
 	tCom     int
 	objId    int
+	op       OperationType
 	pos      Position
 	ci       *concInfo
-	suc      bool
 	function *ElementFunc
 }
 
@@ -48,35 +47,38 @@ type ElementOnce struct {
 // MARK: Constructor
 // ========================================================
 
-// AddTraceElementOnce adds a new mutex trace element to the main trace
+// AddTraceElementCond adds a new condition variable element to the main trace
 //
 // Parameter:
 //   - routine int: The routine id
-//   - tReq string: The timestamp at the start of the event
-//   - tCom string: The timestamp at the end of the event
-//   - id string: The id of the mutex
-//   - suc string: Whether the operation was successful (only for trylock else always true)
-//   - pos string: The position of the mutex operation in the code
-func (this *Trace) AddTraceElementOnce(routine int, tReq string,
-	tCom string, id string, suc string, pos string) error {
-	tReqInt, err := strconv.Atoi(tReq)
+//   - tPre string: The timestamp at the start of the event
+//   - tPost string: The timestamp at the end of the event
+//   - id string: The id of the condition variable
+//   - opC string: The operation on the condition variable
+//   - pos string: The position of the condition variable operation in the code
+func (this *Trace) AddTraceElementCond(routine int, tPre string, tPost string, id string, opN string, pos string) error {
+	tPreInt, err := strconv.Atoi(tPre)
 	if err != nil {
-		return errors.New("tReq is not an integer")
+		return errors.New("tPre is not an integer")
 	}
-
-	tComInt, err := strconv.Atoi(tCom)
+	tPostInt, err := strconv.Atoi(tPost)
 	if err != nil {
-		return errors.New("tCom is not an integer")
+		return errors.New("tPost is not an integer")
 	}
-
 	idInt, err := strconv.Atoi(id)
 	if err != nil {
 		return errors.New("id is not an integer")
 	}
-
-	sucBool, err := strconv.ParseBool(suc)
-	if err != nil {
-		return errors.New("suc is not a boolean")
+	var op OperationType
+	switch opN {
+	case "W":
+		op = CondWait
+	case "S":
+		op = CondSignal
+	case "B":
+		op = CondBroadcast
+	default:
+		return errors.New("op is not a valid operation")
 	}
 
 	file, line, err := PosFromPosString(pos)
@@ -84,19 +86,18 @@ func (this *Trace) AddTraceElementOnce(routine int, tReq string,
 		return err
 	}
 
-	elem := ElementOnce{
+	elem := ElementCond{
 		ElementBase: this.newElementBase(this, routine),
-		tReq:        tReqInt,
-		tCom:        tComInt,
+		tReq:        tPreInt,
+		tCom:        tPostInt,
 		objId:       idInt,
-		suc:         sucBool,
+		op:          op,
 		pos:         NewPosition(file, line),
 		ci:          newConcInfo(),
 		function:    getLastCall(routine),
 	}
 
 	this.AddElement(&elem)
-
 	return nil
 }
 
@@ -108,7 +109,7 @@ func (this *Trace) AddTraceElementOnce(routine int, tReq string,
 //
 // Returns:
 //   - int: The id of the element
-func (this *ElementOnce) ResourceID() int {
+func (this *ElementCond) ResourceID() int {
 	return this.objId
 }
 
@@ -116,8 +117,8 @@ func (this *ElementOnce) ResourceID() int {
 //
 // Returns:
 //   - Resource: resource
-func (this *ElementOnce) Resource() Resource {
-	return this.trace.resources[this.objId]
+func (this *ElementCond) Resource() *Resource {
+	return this.resource
 }
 
 // ========================================================
@@ -131,17 +132,22 @@ func (this *ElementOnce) Resource() Resource {
 //
 // Returns:
 //   - int: The tPre of the element
-func (this *ElementOnce) T(t timeType) int {
+func (this *ElementCond) T(t timeType) int {
 	switch t {
 	case Request:
 		return this.tReq
 	case Commit:
 		return this.tCom
 	case Sorting:
-		if this.tCom == 0 {
+		t := this.tReq
+		if this.op == CondWait {
+			t = this.tCom
+		}
+		if t == 0 {
+			// add at the end of the trace
 			return math.MaxInt
 		}
-		return this.tCom
+		return t
 	}
 
 	return this.tCom
@@ -152,19 +158,19 @@ func (this *ElementOnce) T(t timeType) int {
 // Parameter:
 //   - t timeType: type of time to set
 //   - time int: The tPre and tPost of the element
-func (this *ElementOnce) SetT(t timeType, time int) {
+func (this *ElementCond) SetT(t timeType, time int) {
 	switch t {
 	case Request:
 		this.tReq = time
 		if this.tCom != 0 && this.tCom < time {
 			this.tCom = time
 		}
-	case Commit:
+	case Commit, Sorting:
 		this.tCom = time
 		if time != 0 && this.tReq > time {
 			this.tReq = time
 		}
-	case Sorting, Both:
+	case Both:
 		this.SetT(Request, time)
 		this.SetT(Commit, time)
 	}
@@ -175,10 +181,16 @@ func (this *ElementOnce) SetT(t timeType, time int) {
 //
 // Parameter:
 //   - tSort int: The timer of the element
-func (this *ElementOnce) SetTWithoutNotExecuted(tSort int) {
+func (this *ElementCond) SetTWithoutNotExecuted(tSort int) {
 	this.SetT(Request, tSort)
-	if this.tCom != 0 {
-		this.tCom = tSort
+	if this.op == CondWait {
+		if this.tCom != 0 {
+			this.tCom = tSort
+		}
+		return
+	}
+	if this.tReq != 0 {
+		this.tReq = tSort
 	}
 }
 
@@ -186,7 +198,7 @@ func (this *ElementOnce) SetTWithoutNotExecuted(tSort int) {
 //
 // Returns:
 //   - bool: true if committed, false if not
-func (this *ElementOnce) Committed() bool {
+func (this *ElementCond) Committed() bool {
 	return this.tCom != 0
 }
 
@@ -198,7 +210,7 @@ func (this *ElementOnce) Committed() bool {
 //
 // Returns:
 //   - position: the position
-func (this *ElementOnce) Pos() Position {
+func (this *ElementCond) Pos() Position {
 	return this.pos
 }
 
@@ -206,7 +218,7 @@ func (this *ElementOnce) Pos() Position {
 //
 // Returns:
 //   - The file of the element
-func (this *ElementOnce) File() string {
+func (this *ElementCond) File() string {
 	return this.pos.file
 }
 
@@ -214,7 +226,7 @@ func (this *ElementOnce) File() string {
 //
 // Returns:
 //   - The line of the element
-func (this *ElementOnce) Line() int {
+func (this *ElementCond) Line() int {
 	return this.pos.line
 }
 
@@ -229,30 +241,27 @@ func (this *ElementOnce) Line() int {
 //
 // Returns:
 //   - ObjectType: the object type
-func (this *ElementOnce) Type(operation bool) OperationType {
+func (this *ElementCond) Type(operation bool) OperationType {
 	if !operation {
-		return Once
+		return Cond
 	}
 
-	if this.suc {
-		return OnceSuc
-	}
-	return OnceFail
+	return this.op
 }
 
 // ========================================================
 // MARK: Request (gui)
 // ========================================================
 
-func (this *ElementOnce) CanBeRequest() bool {
-	return true
+func (this *ElementCond) CanBeRequest() bool {
+	return this.op == CondWait
 }
 
 // ========================================================
 // MARK: Panic
 // ========================================================
 
-func (this *ElementOnce) Pan() bool {
+func (this *ElementCond) Pan() bool {
 	return false
 }
 
@@ -267,7 +276,7 @@ func (this *ElementOnce) Pan() bool {
 //
 // Returns:
 //   - bool: true if it is the same operation, false otherwise
-func (this *ElementOnce) IsEqual(elem Element) bool {
+func (this *ElementCond) IsEqual(elem Element) bool {
 	return this.objId == elem.ResourceID() && this.id == elem.ID()
 }
 
@@ -278,9 +287,9 @@ func (this *ElementOnce) IsEqual(elem Element) bool {
 //   - elem Element: the element to compare against
 //
 // Returns:
-//   - bool: true if at and elem are operations on the same once
-func (this *ElementOnce) IsSameElement(elem Element) bool {
-	if elem.Type(false) != Once {
+//   - bool: true if at and elem are operations on the same conditional variable
+func (this *ElementCond) IsSameElement(elem Element) bool {
+	if elem.Type(false) != Cond {
 		return false
 	}
 
@@ -291,33 +300,37 @@ func (this *ElementOnce) IsSameElement(elem Element) bool {
 // MARK: String
 // ========================================================
 
-// String returns the simple string representation of the element
+// String returns the string representation of the element
 //
 // Returns:
-//   - string: The simple string representation of the element
-func (this *ElementOnce) String() string {
-	res := "O,"
-	res += strconv.Itoa(this.tReq) + ","
-	res += strconv.Itoa(this.tCom) + ","
+//   - string: The string representation of the element
+func (this *ElementCond) String() string {
+	res := "D,"
+	res += strconv.Itoa(this.tReq) + "," + strconv.Itoa(this.tCom) + ","
 	res += strconv.Itoa(this.objId) + ","
-	if this.suc {
-		res += "t"
-	} else {
-		res += "f"
+	switch this.op {
+	case CondWait:
+		res += "W"
+	case CondSignal:
+		res += "S"
+	case CondBroadcast:
+		res += "B"
 	}
 	res += "," + this.Pos().String()
 	return res
 }
 
-func (this *ElementOnce) StringLocal() string {
-	res := "O,"
-	res += strconv.Itoa(this.tReq) + ","
-	res += strconv.Itoa(this.tCom) + ","
+func (this *ElementCond) StringLocal() string {
+	res := "D,"
+	res += strconv.Itoa(this.tReq) + "," + strconv.Itoa(this.tCom) + ","
 	res += strconv.Itoa(this.objId) + ","
-	if this.suc {
-		res += "t"
-	} else {
-		res += "f"
+	switch this.op {
+	case CondWait:
+		res += "W"
+	case CondSignal:
+		res += "S"
+	case CondBroadcast:
+		res += "B"
 	}
 	res += "," + this.Pos().Short()
 	return res
@@ -327,7 +340,7 @@ func (this *ElementOnce) StringLocal() string {
 //
 // Returns:
 //   - string: The simple string representation of the element with leading routine
-func (this *ElementOnce) StringDebug() string {
+func (this *ElementCond) StringDebug() string {
 	routine := fmt.Sprintf("%4d", this.RoutineID())
 	if this.ElementBase.init {
 		routine = "   *"
@@ -335,44 +348,34 @@ func (this *ElementOnce) StringDebug() string {
 	return fmt.Sprintf("%s@%s", routine, this.String())
 }
 
-// StringGui returns the gui string representation of the element
+// StringGui returns the simple gui representation of the element.
 //
 // Returns:
-//   - string: The gui string representation of the element
-func (this *ElementOnce) StringGui() string {
-	res := "O,"
-	res += strconv.Itoa(this.Resource().shortID) + ","
-	if this.suc {
-		res += "t"
-	} else {
-		res += "f"
-	}
-	res += "\n" + this.Pos().Short()
-	return res
+//   - string: The simple gui representation of the element
+func (this *ElementCond) StringGui() string {
+	opString := string(string(this.op)[1])
+
+	return fmt.Sprintf("D,%d,%s\n%s", this.Resource().shortID, opString, this.Pos().Short())
 }
 
 // StringGui returns the gui string representation of the element
 //
 // Returns:
 //   - string: The minimal string representation of the element
-func (this *ElementOnce) StringMin() string {
-	op := OnceSuc
-	if !this.suc {
-		op = OnceFail
-	}
+func (this *ElementCond) StringMin() string {
 	pos := this.Pos().Short()
 	if !flags.ShowFile {
 		pos = fmt.Sprintf("%d", this.Pos().Line())
 	}
 
-	return fmt.Sprintf("%s,%d,%s", op, this.Resource().shortID, pos)
+	return fmt.Sprintf("%s,%d,%s", string(this.op), this.Resource().shortID, pos)
 }
 
 // ========================================================
 // MARK: Function
 // ========================================================
 
-func (this *ElementOnce) Function() *ElementFunc {
+func (this *ElementCond) Function() *ElementFunc {
 	return this.function
 }
 
@@ -385,7 +388,7 @@ func (this *ElementOnce) Function() *ElementFunc {
 // Parameter:
 //   - weak bool: set the weak wv
 //   - cl *clock.VectorClock: the vector clock
-func (this *ElementOnce) SetVc(weak a_clock.VcType, cl *a_clock.VectorClock) {
+func (this *ElementCond) SetVc(weak a_clock.VcType, cl *a_clock.VectorClock) {
 	this.ci.setVC(weak, cl)
 }
 
@@ -396,7 +399,7 @@ func (this *ElementOnce) SetVc(weak a_clock.VcType, cl *a_clock.VectorClock) {
 //
 // Returns:
 //   - VectorClock: The vector clock of the element
-func (this *ElementOnce) VC(weak a_clock.VcType) *a_clock.VectorClock {
+func (this *ElementCond) VC(weak a_clock.VcType) *a_clock.VectorClock {
 	return this.ci.getVC(weak)
 }
 
@@ -404,12 +407,12 @@ func (this *ElementOnce) VC(weak a_clock.VcType) *a_clock.VectorClock {
 // If not set, it returns -1
 //
 // Parameter:
-//   - vcType a_clock.VcType: weak or strong vc
+//   - vcType a_clock.VcType: weak or strong
 //   - sameElem bool: only operation on the same variable
 //
 // Returns:
 //   - number of concurrent element, or -1
-func (this *ElementOnce) NumberConcurrent(vcType a_clock.VcType, sameElem bool) int {
+func (this *ElementCond) NumberConcurrent(vcType a_clock.VcType, sameElem bool) int {
 	return this.ci.GetNumberConcurrent(vcType, sameElem)
 }
 
@@ -417,9 +420,9 @@ func (this *ElementOnce) NumberConcurrent(vcType a_clock.VcType, sameElem bool) 
 //
 // Parameter:
 //   - c int: the number of concurrent elements
-//   - vcType a_clock.VcType: weak or strong vc
+//   - vcType a_clock.VcType: weak or strong
 //   - sameElem bool: only operation on the same variable
-func (this *ElementOnce) SetNumberConcurrent(c int, vcType a_clock.VcType, sameElem bool) {
+func (this *ElementCond) SetNumberConcurrent(c int, vcType a_clock.VcType, sameElem bool) {
 	this.ci.SetNumberConcurrent(c, vcType, sameElem)
 }
 
@@ -431,12 +434,12 @@ func (this *ElementOnce) SetNumberConcurrent(c int, vcType a_clock.VcType, sameE
 //
 // Returns:
 //   - The replay id
-func (this *ElementOnce) ReplayID() string {
+func (this *ElementCond) ReplayID() string {
 	return fmt.Sprintf("%d:%s:%d", this.routineId, this.pos.file, this.pos.line)
 }
 
 // Replayable returns if element can be part of replay
-func (this *ElementOnce) Replayable() bool {
+func (this *ElementCond) Replayable() bool {
 	return true
 }
 
@@ -447,31 +450,34 @@ func (this *ElementOnce) Replayable() bool {
 // Copy the element
 //
 // Parameter:
+//   - trace *Trace: the new trace
 //   - mapping map[string]Element: map containing all already copied elements.
+//     since conds do not contain reference to other elements and no other
+//     elements contain referents to conds, this is not used
 //   - keep bool: if true, keep vc and order information
-//
+
 // Returns:
 //   - TraceElement: The copy of the element
-func (this *ElementOnce) Copy(trace *Trace, mapping map[int]Element, keep bool) Element {
+func (this *ElementCond) Copy(trace *Trace, mapping map[int]Element, keep bool) Element {
 	if !keep {
-		return &ElementOnce{
-			ElementBase: this.ElementBase.Copy(trace),
+		return &ElementCond{
+			ElementBase: this.ElementBase.CopyBase(trace),
 			tReq:        0,
 			tCom:        0,
 			objId:       this.objId,
-			suc:         false,
+			op:          this.op,
 			pos:         this.pos.copy(),
 			ci:          newConcInfo(),
 			function:    this.function.CopyFunc(trace, mapping, keep),
 		}
 	}
 
-	return &ElementOnce{
-		ElementBase: this.ElementBase.Copy(trace),
+	return &ElementCond{
+		ElementBase: this.ElementBase.CopyBase(trace),
 		tReq:        this.tReq,
 		tCom:        this.tCom,
 		objId:       this.objId,
-		suc:         this.suc,
+		op:          this.op,
 		pos:         this.pos.copy(),
 		ci:          this.ci.copy(),
 		function:    this.function.CopyFunc(trace, mapping, keep),
@@ -482,26 +488,6 @@ func (this *ElementOnce) Copy(trace *Trace, mapping map[int]Element, keep bool) 
 // MARK: Valid
 // ========================================================
 
-func (this *ElementOnce) IsValid() bool {
+func (this *ElementCond) IsValid() bool {
 	return this != nil
-}
-
-// ========================================================
-// MARK: Others
-// ========================================================
-
-// GetSuc returns whether the once do was executed (successful)
-//
-// Returns:
-//   - bool: true if function in Do was executed, false otherwise
-func (this *ElementOnce) GetSuc() bool {
-	return this.suc
-}
-
-// SetSuc sets whether the once do was executed successful
-//
-// Parameter:
-//   - bool: true if function in Do was executed, false otherwise
-func (this *ElementOnce) SetSuc(s bool) {
-	this.suc = s
 }

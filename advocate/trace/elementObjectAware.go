@@ -26,7 +26,7 @@ func (this *Trace) AddTraceObjectAware(routine int, objects string) error {
 			return err
 		}
 
-		this.routines[routine].addResource(NewResource(n, nil))
+		this.routines[routine].addResource(NewResource(n, nil, 0))
 	}
 
 	return nil

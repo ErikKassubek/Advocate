@@ -69,8 +69,8 @@ func (this *ElementReturn) ResourceID() int {
 //
 // Returns:
 //   - Resource: resource
-func (this *ElementReturn) Resource() Resource {
-	return NewResource(-1, nil)
+func (this *ElementReturn) Resource() *Resource {
+	return nil
 }
 
 // ========================================================
@@ -239,7 +239,7 @@ func (this *ElementReturn) Replayable() bool {
 
 func (this *ElementReturn) Copy(trace *Trace, mapping map[int]Element, keep bool) Element {
 	return &ElementReturn{
-		ElementBase: this.ElementBase.Copy(trace),
+		ElementBase: this.ElementBase.CopyBase(trace),
 		t:           this.t,
 		function:    this.function.CopyFunc(trace, mapping, keep),
 	}

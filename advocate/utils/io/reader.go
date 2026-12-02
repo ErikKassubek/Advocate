@@ -238,17 +238,17 @@ func processElement(tr *trace.Trace, element string, routine int) error {
 		}
 		err = tr.AddTraceElementAtomic(routine, fields[1], fields[2], fields[3], fields[4])
 	case "C":
-		if len(fields) != 11 {
-			return fmt.Errorf("Invalid element: %s. Len: %d. Expected len: 11", element, len(fields))
+		if len(fields) != 10 {
+			return fmt.Errorf("Invalid element: %s. Len: %d. Expected len: 10", element, len(fields))
 		}
 		err = tr.AddTraceElementChannel(routine, fields[1], fields[2],
-			fields[3], fields[4], fields[5], fields[6], fields[7], fields[8], fields[9], fields[10])
+			fields[3], fields[4], fields[5], fields[6], fields[7], fields[8], fields[9])
 	case "M":
-		if len(fields) != 9 {
-			return fmt.Errorf("Invalid element: %s. Len: %d. Expected len: 9", element, len(fields))
+		if len(fields) != 8 {
+			return fmt.Errorf("Invalid element: %s. Len: %d. Expected len: 8", element, len(fields))
 		}
 		err = tr.AddTraceElementMutex(routine, fields[1], fields[2],
-			fields[3], fields[4], fields[5], fields[6], fields[7], fields[8])
+			fields[3], fields[4], fields[5], fields[6], fields[7])
 	case "G":
 		if len(fields) != 5 {
 			return fmt.Errorf("Invalid element: %s. Len: %d. Expected len: 5", element, len(fields))

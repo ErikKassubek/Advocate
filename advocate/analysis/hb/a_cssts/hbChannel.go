@@ -116,7 +116,7 @@ func Send(ch *trace.ElementChannel) {
 
 	id := ch.ResourceID()
 	routine := ch.RoutineID()
-	qSize := ch.GetQSize()
+	qSize := ch.QSize()
 	qCount := ch.GetQCount()
 
 	r := a_base.MostRecentSend[routine][id]
@@ -173,7 +173,7 @@ func Recv(ch *trace.ElementChannel) {
 
 	id := ch.ResourceID()
 	routine := ch.RoutineID()
-	qSize := ch.GetQSize()
+	qSize := ch.QSize()
 
 	newBuffer(id, qSize)
 

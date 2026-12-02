@@ -33,8 +33,8 @@ type BlockingData struct {
 	returnVariables       map[int]*types.Stack[*s_ssa.InstructionCall]
 
 	funcCallToSSAFunc map[*trace.ElementFunc]*s_ssa.Function
-	blocked           map[trace.Element][]trace.Resource
-	blockedResources  map[int]trace.Resource
+	blocked           map[trace.Element][]*trace.Resource
+	blockedResources  map[int]*trace.Resource
 
 	maxRoutId int
 }
@@ -48,8 +48,8 @@ func newBlockData() *BlockingData {
 		globalVars:            make(map[string]*instructionWithInfo),
 		pathPerRoutine:        make(map[int]*types.Stack[path]),
 		funcCallToSSAFunc:     make(map[*trace.ElementFunc]*s_ssa.Function),
-		blocked:               make(map[trace.Element][]trace.Resource),
-		blockedResources:      make(map[int]trace.Resource),
+		blocked:               make(map[trace.Element][]*trace.Resource),
+		blockedResources:      make(map[int]*trace.Resource),
 		lastBlockIdPerRoutine: make(map[int]int),
 		chanBuffer:            make(map[int]*types.Stack[*instructionWithInfo]),
 		returnVariables:       make(map[int]*types.Stack[*s_ssa.InstructionCall]),
@@ -94,7 +94,7 @@ func addPathParam(rout int, v string, iwi *instructionWithInfo, f *s_ssa.Functio
 		blocking.NewPathPerRoutine(rout)
 	}
 
-	var res map[int]map[trace.Resource]bool
+	var res map[int]map[*trace.Resource]bool
 	var par map[int]map[*instructionWithInfo]map[int]bool
 
 	if iwi != nil {
@@ -113,7 +113,7 @@ func addPathParam(rout int, v string, iwi *instructionWithInfo, f *s_ssa.Functio
 
 func getDecOfSSAVar(rout int, v string) *instructionWithInfo {
 	if strings.Contains(v, ":") {
-		return &instructionWithInfo{Resource: make(map[int]map[trace.Resource]bool), Reference: make(map[int]map[*instructionWithInfo]map[int]bool)}
+		return &instructionWithInfo{Resource: make(map[int]map[*trace.Resource]bool), Reference: make(map[int]map[*instructionWithInfo]map[int]bool)}
 	}
 
 	ppr := blocking.pathPerRoutine[rout].Peek()

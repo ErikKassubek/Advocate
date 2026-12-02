@@ -91,8 +91,8 @@ func (this *ElementRoutineEnd) ResourceID() int {
 //
 // Returns:
 //   - Resource: resource
-func (this *ElementRoutineEnd) Resource() Resource {
-	return NewResource(-1, nil)
+func (this *ElementRoutineEnd) Resource() *Resource {
+	return nil
 }
 
 // ========================================================
@@ -343,14 +343,14 @@ func (this *ElementRoutineEnd) Replayable() bool {
 func (this *ElementRoutineEnd) Copy(trace *Trace, mapping map[int]Element, keep bool) Element {
 	if !keep {
 		return &ElementRoutineEnd{
-			ElementBase: this.ElementBase.Copy(trace),
+			ElementBase: this.ElementBase.CopyBase(trace),
 			t:           0,
 			ci:          newConcInfo(),
 		}
 	}
 
 	return &ElementRoutineEnd{
-		ElementBase: this.ElementBase.Copy(trace),
+		ElementBase: this.ElementBase.CopyBase(trace),
 		t:           this.t,
 		ci:          this.ci.copy(),
 	}

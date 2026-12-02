@@ -39,7 +39,6 @@ type ElementAlloc struct {
 	t        int
 	pos      Position
 	ci       *concInfo
-	num      int
 	function *ElementFunc
 	init     bool
 }
@@ -55,9 +54,9 @@ type ElementAlloc struct {
 //   - t string: The timestamp at the event
 //   - id string: The id of the channel
 //   - elemType string: Type of the created primitive
-//   - num string: Variable field for additional information
+//   - info string: Variable field for additional information
 //   - pos string: position
-func (this *Trace) AddTraceElementAlloc(routine int, t string, id string, elemType string, num string, pos string) error {
+func (this *Trace) AddTraceElementAlloc(routine int, t string, id string, elemType string, info string, pos string) error {
 	tInt, err := strconv.Atoi(t)
 	if err != nil {
 		return errors.New("tPost is not an integer")
@@ -68,7 +67,7 @@ func (this *Trace) AddTraceElementAlloc(routine int, t string, id string, elemTy
 		return errors.New("id is not an integer")
 	}
 
-	numInt, err := strconv.Atoi(num)
+	infoInt, err := strconv.Atoi(info)
 	if err != nil {
 		return errors.New("num is not an integer")
 	}
@@ -101,13 +100,14 @@ func (this *Trace) AddTraceElementAlloc(routine int, t string, id string, elemTy
 		t:           tInt,
 		objId:       idInt,
 		elemType:    et,
-		num:         numInt,
 		pos:         NewPosition(file, line),
 		ci:          newConcInfo(),
 		function:    getLastCall(routine),
 	}
 
 	this.allocs[idInt] = &elem
+
+	elem.resource = this.AddResource(&elem, infoInt)
 
 	this.AddElement(&elem)
 
@@ -141,7 +141,6 @@ func (this *Trace) AddTraceElementAllocFromElem(elem Element) {
 		t:           elem.T(Request) - 1,
 		objId:       id,
 		elemType:    et,
-		num:         -1,
 		pos:         elem.Pos(),
 		ci:          newConcInfo(),
 		function:    elem.Function(),
@@ -168,8 +167,8 @@ func (this *ElementAlloc) ResourceID() int {
 //
 // Returns:
 //   - Resource: resource
-func (this *ElementAlloc) Resource() Resource {
-	return this.trace.resources[this.objId]
+func (this *ElementAlloc) Resource() *Resource {
+	return this.resource
 }
 
 // setObjId sets the object id
@@ -341,11 +340,11 @@ func (this *ElementAlloc) IsSameElement(elem Element) bool {
 // Returns:
 //   - string: The simple string representation of the element
 func (this *ElementAlloc) String() string {
-	return fmt.Sprintf("N,%d,%d,%s,%d,%s", this.t, this.objId, string(this.elemType), this.num, this.Pos())
+	return fmt.Sprintf("N,%d,%d,%s,%d,%s", this.t, this.objId, string(this.elemType), this.Resource().Info(), this.Pos())
 }
 
 func (this *ElementAlloc) StringLocal() string {
-	return fmt.Sprintf("N,%d,%d,%s,%d,%s", this.t, this.objId, string(this.elemType), this.num, this.Pos().Short())
+	return fmt.Sprintf("N,%d,%d,%s,%d,%s", this.t, this.objId, string(this.elemType), this.Resource().Info(), this.Pos().Short())
 }
 
 // String returns the simple string representation of the element with leading routine
@@ -365,7 +364,7 @@ func (this *ElementAlloc) StringDebug() string {
 // Returns:
 //   - string: The gui string representation of the element
 func (this *ElementAlloc) StringGui() string {
-	return fmt.Sprintf("N,%d,%s,%d\n%s", this.Resource().shortID, string(string(this.elemType)[1]), this.num, this.Pos().Short())
+	return fmt.Sprintf("N,%d,%s,%d\n%s", this.Resource().shortID, string(string(this.elemType)[1]), this.Resource().Info(), this.Pos().Short())
 }
 
 // StringGui returns the gui string representation of the element
@@ -468,7 +467,7 @@ func (this *ElementAlloc) Replayable() bool {
 //   - TraceElement: The copy of the element
 func (this *ElementAlloc) Copy(trace *Trace, mapping map[int]Element, keep bool) Element {
 	return &ElementAlloc{
-		ElementBase: this.ElementBase.Copy(trace),
+		ElementBase: this.ElementBase.CopyBase(trace),
 		t:           0,
 		objId:       this.objId,
 		elemType:    this.elemType,
@@ -494,8 +493,8 @@ func (this *ElementAlloc) IsValid() bool {
 //
 // Returns:
 //   - VectorClock: The num field of the element
-func (this *ElementAlloc) GetNum() int {
-	return this.num
+func (this *ElementAlloc) GetInfo() int {
+	return this.Resource().Info()
 }
 
 // IsRequest determines if the element is a request

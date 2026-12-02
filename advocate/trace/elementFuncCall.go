@@ -118,8 +118,8 @@ func (this *ElementFunc) ResourceID() int {
 //
 // Returns:
 //   - Resource: resource
-func (this *ElementFunc) Resource() Resource {
-	return NewResource(-1, nil)
+func (this *ElementFunc) Resource() *Resource {
+	return nil
 }
 
 // ========================================================
@@ -303,7 +303,7 @@ func (this *ElementFunc) Copy(trace *Trace, mapping map[int]Element, keep bool) 
 	}
 
 	elem := &ElementFunc{
-		ElementBase: this.ElementBase.Copy(trace),
+		ElementBase: this.ElementBase.CopyBase(trace),
 		t:           this.t,
 		name:        this.name,
 		ssaName:     this.ssaName,

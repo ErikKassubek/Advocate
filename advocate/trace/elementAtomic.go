@@ -1,7 +1,7 @@
-// Copyright (c) 2026 Erik Kassubek
+// Copyright (c) 2024 Erik Kassubek
 //
-// File: alloc.go
-// Brief: Trace element to store the creation (new) of relevant operations. For now this is only creates the new for channel. This may be expanded later.
+// File: /advocate/trace/atomic.go
+// Brief: Struct and functions for atomic operations in the trace
 //
 // Author: Erik Kassubek
 //
@@ -11,6 +11,8 @@ package trace
 
 import (
 	"advocate/analysis/hb/a_clock"
+	"advocate/utils/flags"
+	"advocate/utils/log"
 	"errors"
 	"fmt"
 	"strconv"
@@ -20,82 +22,87 @@ import (
 // MARK: Data
 // ========================================================
 
-// ElementControllFlow is a trace element for if/switch
+// ElementAtomic is a struct to save an atomic event in the trace
 // Fields:
-//   - t int: The timestamp of the int
-//   - numCases int: Number Cases
-//   - chosenCase int: Chosen case index (0 based)
+//
+//   - objId int: The id of the atomic variable
+//   - op ObjectType: The operation on the atomic variable
+//   - t int: The timestamp of the event
+//   - pos position: code position
 //   - ci *concInfo: concurrency info
 //   - function *ElementFunc: the function the operation is in
-//   - pos position: code position
-//   - function *ElementFunc: the function the element is in
-type ElementControllFlow struct {
+type ElementAtomic struct {
 	ElementBase
 
-	t          int
-	numCases   int
-	chosenCase int
-	op         OperationType
-	pos        Position
-	function   *ElementFunc
+	objId    int
+	op       OperationType
+	t        int
+	pos      Position
+	ci       *concInfo
+	function *ElementFunc
 }
 
 // ========================================================
 // MARK: Constructor
 // ========================================================
 
-// AddTraceElementAlloc adds a make trace element to the main trace
+// AddTraceElementAtomic adds a new atomic trace element to the main trace
 //
 // Parameter:
 //   - routine int: The routine id
-//   - t string: The timestamp at the event
-//   - op string: I/S
-//   - numCases string: Number of cases
-//   - chosenCase string: Chosen case (0 based)
-//   - pos string: position
-func (this *Trace) AddTraceElementControllFlow(routine int, t, op, numCases, chosenCase, pos string) error {
-	tInt, err := strconv.Atoi(t)
+//   - tPost string: The timestamp of the event
+//   - id string: The id of the atomic variable
+//   - operation string: The operation on the atomic variable
+//   - pos string: The position of the atomic
+func (this *Trace) AddTraceElementAtomic(routine int, tPost string,
+	id string, operation string, pos string) error {
+	tPostInt, err := strconv.Atoi(tPost)
 	if err != nil {
 		return errors.New("tPost is not an integer")
 	}
 
-	nc, err := strconv.Atoi(numCases)
+	idInt, err := strconv.Atoi(id)
 	if err != nil {
-		return errors.New("numCases is not an integer")
+		return errors.New("id is not an integer")
 	}
 
-	cc, err := strconv.Atoi(chosenCase)
-	if err != nil {
-		return errors.New("chosenCase is not an integer")
+	var opAInt OperationType
+	switch operation {
+	case "L":
+		opAInt = AtomicLoad
+	case "S":
+		opAInt = AtomicStore
+	case "A":
+		opAInt = AtomicAdd
+	case "W":
+		opAInt = AtomicSwap
+	case "C":
+		opAInt = AtomicCompAndSwap
+	case "N":
+		opAInt = AtomicAnd
+	case "O":
+		opAInt = AtomicOr
+	default:
+		return fmt.Errorf("Atomic operation '%s' is not a valid operation", operation)
 	}
 
 	file, line, err := PosFromPosString(pos)
 	if err != nil {
+		log.Error("Cannot read pos string ", pos)
 		return err
 	}
 
-	o := UnknownOperation
-	switch op {
-	case "I":
-		o = ControllIf
-	case "S":
-		o = ControllSwitch
-	case "L":
-		o = ControllLoop
-	}
-
-	elem := ElementControllFlow{
+	elem := ElementAtomic{
 		ElementBase: this.newElementBase(this, routine),
-		t:           tInt,
-		numCases:    nc,
-		chosenCase:  cc,
-		op:          o,
+		t:           tPostInt,
+		objId:       idInt,
+		op:          opAInt,
 		pos:         NewPosition(file, line),
+		ci:          newConcInfo(),
 		function:    getLastCall(routine),
 	}
 
 	this.AddElement(&elem)
-
 	return nil
 }
 
@@ -107,23 +114,16 @@ func (this *Trace) AddTraceElementControllFlow(routine int, t, op, numCases, cho
 //
 // Returns:
 //   - int: The id of the element
-func (this *ElementControllFlow) ResourceID() int {
-	return -1
-}
-
-// setObjId sets the object id
-//
-// Parameter:
-//   - id int: the object id
-func (this *ElementControllFlow) setObjId(id int) {
+func (this *ElementAtomic) ResourceID() int {
+	return this.objId
 }
 
 // ResourceID returns the resource
 //
 // Returns:
 //   - Resource: resource
-func (this *ElementControllFlow) Resource() Resource {
-	return NewResource(-1, nil)
+func (this *ElementAtomic) Resource() *Resource {
+	return this.resource
 }
 
 // ========================================================
@@ -137,9 +137,9 @@ func (this *ElementControllFlow) Resource() Resource {
 //
 // Returns:
 //   - ObjectType: the object type
-func (this *ElementControllFlow) Type(operation bool) OperationType {
+func (this *ElementAtomic) Type(operation bool) OperationType {
 	if !operation {
-		return Controll
+		return Atomic
 	}
 
 	return this.op
@@ -149,11 +149,11 @@ func (this *ElementControllFlow) Type(operation bool) OperationType {
 // MARK: Timestamps
 // ========================================================
 
-// T returns the timestamp of the element
+// GetTPre returns the tPre of the element. For atomic elements, tPre and tPost are the same
 //
 // Returns:
-//   - int: The tPre of the element
-func (this *ElementControllFlow) T(_ timeType) int {
+//   - int: The tPost of the element
+func (this *ElementAtomic) T(_ timeType) int {
 	return this.t
 }
 
@@ -161,8 +161,8 @@ func (this *ElementControllFlow) T(_ timeType) int {
 //
 // Parameter:
 //   - time int: The tPre and tPost of the element
-func (this *ElementControllFlow) SetT(_ timeType, tSort int) {
-	this.t = tSort
+func (this *ElementAtomic) SetT(_ timeType, time int) {
+	this.t = time
 }
 
 // SetTWithoutNotExecuted set the timer, that is used for the sorting of the trace, only if the original
@@ -170,18 +170,17 @@ func (this *ElementControllFlow) SetT(_ timeType, tSort int) {
 //
 // Parameter:
 //   - tSort int: The timer of the element
-func (this *ElementControllFlow) SetTWithoutNotExecuted(tSort int) {
-	if this.t == 0 {
-		return
+func (this *ElementAtomic) SetTWithoutNotExecuted(tSort int) {
+	if this.t != 0 {
+		this.t = tSort
 	}
-	this.t = tSort
 }
 
 // Committed returns if the operation was committed (tPost != 0)
 //
 // Returns:
 //   - bool: true if committed, false if not
-func (this *ElementControllFlow) Committed() bool {
+func (this *ElementAtomic) Committed() bool {
 	return true
 }
 
@@ -193,31 +192,23 @@ func (this *ElementControllFlow) Committed() bool {
 //
 // Returns:
 //   - position: the position
-func (this *ElementControllFlow) Pos() Position {
+func (this *ElementAtomic) Pos() Position {
 	return this.pos
 }
 
 // File returns the file where the operation represented by the element was executed
 //
 // Returns:
-//   - int: The file of the element
-func (this *ElementControllFlow) File() string {
+//   - The file of the element
+func (this *ElementAtomic) File() string {
 	return this.pos.file
-}
-
-// GetTraceID sets the file
-//
-// Parameter:
-//   - f string: the file
-func (this *ElementControllFlow) setFile(f string) {
-	this.pos.file = f
 }
 
 // Line returns the line where the operation represented by the element was executed
 //
 // Returns:
-//   - int: The line of the element
-func (this *ElementControllFlow) Line() int {
+//   - The line of the element
+func (this *ElementAtomic) Line() int {
 	return this.pos.line
 }
 
@@ -225,7 +216,7 @@ func (this *ElementControllFlow) Line() int {
 // MARK: Panic
 // ========================================================
 
-func (this *ElementControllFlow) Pan() bool {
+func (this *ElementAtomic) Pan() bool {
 	return false
 }
 
@@ -240,8 +231,8 @@ func (this *ElementControllFlow) Pan() bool {
 //
 // Returns:
 //   - bool: true if it is the same operation, false otherwise
-func (this *ElementControllFlow) IsEqual(elem Element) bool {
-	return this.id == elem.ID()
+func (this *ElementAtomic) IsEqual(elem Element) bool {
+	return this.objId == elem.ResourceID() && this.id == elem.ID()
 }
 
 // IsSameElement returns checks if the element on which the at and elem
@@ -251,73 +242,36 @@ func (this *ElementControllFlow) IsEqual(elem Element) bool {
 //   - elem Element: the element to compare against
 //
 // Returns:
-//   - bool: always false
-func (this *ElementControllFlow) IsSameElement(elem Element) bool {
-	return this.IsEqual(elem)
+//   - bool: true if at and elem are operations on the same atomic variable
+func (this *ElementAtomic) IsSameElement(elem Element) bool {
+	return this.objId == elem.ResourceID()
 }
 
 // ========================================================
 // MARK: String
 // ========================================================
 
-// String returns the simple string representation of the element
+// String returns the simple string representation of the element.
 //
 // Returns:
 //   - string: The simple string representation of the element
-func (this *ElementControllFlow) String() string {
-	opStr := ""
-	switch this.op {
-	case ControllIf:
-		opStr = "I"
-	case ControllSwitch:
-		opStr = "S"
-	case ControllLoop:
-		opStr = "L"
-	default:
-		panic("Invalid op in Controll Flow Element")
-	}
-	return fmt.Sprintf("I,%d,%s,%d,%d,%s", this.t, opStr, this.numCases, this.chosenCase, this.Pos())
+func (this *ElementAtomic) String() string {
+	opString := string(string(this.op)[1])
+
+	return fmt.Sprintf("A,%d,%d,%s,%s", this.t, this.objId, opString, this.Pos())
 }
 
-func (this *ElementControllFlow) StringLocal() string {
-	opStr := ""
-	switch this.op {
-	case ControllIf:
-		opStr = "I"
-	case ControllSwitch:
-		opStr = "S"
-	case ControllLoop:
-		opStr = "L"
-	default:
-		panic("Invalid op in Controll Flow Element")
-	}
-	return fmt.Sprintf("I,%d,%s,%d,%d,%s", this.t, opStr, this.numCases, this.chosenCase, this.Pos().Short())
-}
+func (this *ElementAtomic) StringLocal() string {
+	opString := string(string(this.op)[1])
 
-// StringGui returns the simple gui representation of the element
-//
-// Returns:
-//   - string: The simple gui representation of the element
-func (this *ElementControllFlow) StringGui() string {
-	opStr := ""
-	switch this.op {
-	case ControllIf:
-		opStr = "I"
-	case ControllSwitch:
-		opStr = "S"
-	case ControllLoop:
-		opStr = "L"
-	default:
-		panic("Invalid op in Controll Flow Element")
-	}
-	return fmt.Sprintf("I,%s,%d,%d\n%s", opStr, this.numCases, this.chosenCase, this.Pos().Short())
+	return fmt.Sprintf("A,%d,%d,%s,%s", this.t, this.objId, opString, this.Pos().Short())
 }
 
 // String returns the simple string representation of the element with leading routine
 //
 // Returns:
 //   - string: The simple string representation of the element with leading routine
-func (this *ElementControllFlow) StringDebug() string {
+func (this *ElementAtomic) StringDebug() string {
 	routine := fmt.Sprintf("%4d", this.RoutineID())
 	if this.ElementBase.init {
 		routine = "   *"
@@ -325,20 +279,34 @@ func (this *ElementControllFlow) StringDebug() string {
 	return fmt.Sprintf("%s@%s", routine, this.String())
 }
 
+// StringGui returns the gui string representation of the element.
+//
+// Returns:
+//   - string: The simple gui representation of the element
+func (this *ElementAtomic) StringGui() string {
+	opString := string(string(this.op)[1])
+
+	return fmt.Sprintf("A,%d,%s\n%s", this.Resource().shortID, opString, this.Pos().Short())
+}
+
 // StringGui returns the gui string representation of the element
 //
 // Returns:
 //   - string: The minimal string representation of the element
-func (this *ElementControllFlow) StringMin() string {
+func (this *ElementAtomic) StringMin() string {
+	pos := this.Pos().Short()
+	if !flags.ShowFile {
+		pos = fmt.Sprintf("%d", this.Pos().Line())
+	}
+	return fmt.Sprintf("%s,%d,%s", string(this.op), this.Resource().shortID, pos)
 
-	return fmt.Sprintf("%s,-,%s", string(this.op), this.Pos().Short())
 }
 
 // ========================================================
 // MARK: Function
 // ========================================================
 
-func (this *ElementControllFlow) Function() *ElementFunc {
+func (this *ElementAtomic) Function() *ElementFunc {
 	return this.function
 }
 
@@ -350,8 +318,9 @@ func (this *ElementControllFlow) Function() *ElementFunc {
 //
 // Parameter:
 //   - weak bool: set the weak wv
-//   - cl *clock.allocVectorClock: the vector clock
-func (this *ElementControllFlow) SetVc(_ a_clock.VcType, _ *a_clock.VectorClock) {
+//   - cl *clock.VectorClock: the vector clock
+func (this *ElementAtomic) SetVc(weak a_clock.VcType, cl *a_clock.VectorClock) {
+	this.ci.setVC(weak, cl)
 }
 
 // VC returns the vector clock of the element
@@ -361,8 +330,8 @@ func (this *ElementControllFlow) SetVc(_ a_clock.VcType, _ *a_clock.VectorClock)
 //
 // Returns:
 //   - VectorClock: The vector clock of the element
-func (this *ElementControllFlow) VC(weak a_clock.VcType) *a_clock.VectorClock {
-	return &a_clock.VectorClock{}
+func (this *ElementAtomic) VC(weak a_clock.VcType) *a_clock.VectorClock {
+	return this.ci.getVC(weak)
 }
 
 // NumberConcurrent returns the number of elements concurrent to the element
@@ -374,8 +343,8 @@ func (this *ElementControllFlow) VC(weak a_clock.VcType) *a_clock.VectorClock {
 //
 // Returns:
 //   - number of concurrent element, or -1
-func (this *ElementControllFlow) NumberConcurrent(_ a_clock.VcType, _ bool) int {
-	return -1
+func (this *ElementAtomic) NumberConcurrent(vcType a_clock.VcType, sameElem bool) int {
+	return this.ci.GetNumberConcurrent(vcType, sameElem)
 }
 
 // SetNumberConcurrent sets the number of concurrent elements
@@ -384,48 +353,63 @@ func (this *ElementControllFlow) NumberConcurrent(_ a_clock.VcType, _ bool) int 
 //   - c int: the number of concurrent elements
 //   - vcType a_clock.VcType: weak or strong
 //   - sameElem bool: only operation on the same variable
-func (this *ElementControllFlow) SetNumberConcurrent(_ int, _ a_clock.VcType, _ bool) {
-
+func (this *ElementAtomic) SetNumberConcurrent(c int, vcType a_clock.VcType, sameElem bool) {
+	this.ci.SetNumberConcurrent(c, vcType, sameElem)
 }
 
 // ========================================================
 // MARK: Replay
 // ========================================================
 
-// ReplayID returns the replay ID of the element
+// ReplayID returns the replay id of the element
 //
 // Returns:
-//   - int: The replayId of the element
-func (this *ElementControllFlow) ReplayID() string {
-	return ""
+//   - The replay id
+func (this *ElementAtomic) ReplayID() string {
+	return fmt.Sprintf("%d:%s:%d", this.routineId, this.pos.file, this.pos.line)
 }
 
 // Replayable returns if element can be part of replay
-func (this *ElementControllFlow) Replayable() bool {
-	return false
+func (this *ElementAtomic) Replayable() bool {
+	return true
 }
 
 // ========================================================
 // MARK: Copy
 // ========================================================
 
-// Copy the element
+// Copy the atomic element
 //
 // Parameter:
 //   - trace *Trace: the new trace
-//   - mapping map[string]Element: map containing all already copied elements.
+//   - mapping map[int]Element: map containing all already copied elements, if nil ignore all vc based values.
+//     since atomics do not contain reference to other elements and no other
+//     elements contain referents to atomics, this is not used
 //   - keep bool: if true, keep vc and order information
 //
 // Returns:
 //   - TraceElement: The copy of the element
-func (this *ElementControllFlow) Copy(trace *Trace, mapping map[int]Element, keep bool) Element {
-	return &ElementControllFlow{
-		ElementBase: this.ElementBase.Copy(trace),
+func (this *ElementAtomic) Copy(trace *Trace, mapping map[int]Element, keep bool) Element {
+
+	if !keep {
+		return &ElementAtomic{
+			ElementBase: this.ElementBase.CopyBase(trace),
+			t:           0,
+			objId:       this.objId,
+			op:          this.op,
+			pos:         this.pos.copy(),
+			ci:          newConcInfo(),
+			function:    this.function.CopyFunc(trace, mapping, keep),
+		}
+	}
+
+	return &ElementAtomic{
+		ElementBase: this.ElementBase.CopyBase(trace),
 		t:           this.t,
-		numCases:    this.numCases,
-		chosenCase:  this.chosenCase,
+		objId:       this.objId,
 		op:          this.op,
 		pos:         this.pos.copy(),
+		ci:          this.ci.copy(),
 		function:    this.function.CopyFunc(trace, mapping, keep),
 	}
 }
@@ -434,18 +418,6 @@ func (this *ElementControllFlow) Copy(trace *Trace, mapping map[int]Element, kee
 // MARK: Valid
 // ========================================================
 
-func (this *ElementControllFlow) IsValid() bool {
+func (this *ElementAtomic) IsValid() bool {
 	return this != nil
-}
-
-// ========================================================
-// MARK: Others
-// ========================================================
-
-func (this *ElementControllFlow) ChosenCase() int {
-	return this.chosenCase
-}
-
-func (this *ElementControllFlow) NumberCases() int {
-	return this.numCases
 }

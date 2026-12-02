@@ -56,7 +56,7 @@ type Trace struct {
 	forks                 map[int]*ElementFork
 	forkTree              map[int][]types.Pair[int, string]
 	allocs                map[int]*ElementAlloc
-	resources             map[int]Resource
+	resources             map[int]*Resource
 	callTree              CallTree
 	request               bool
 }
@@ -77,7 +77,7 @@ func NewTrace() Trace {
 		forks:                 make(map[int]*ElementFork),
 		forkTree:              make(map[int][]types.Pair[int, string]),
 		allocs:                make(map[int]*ElementAlloc),
-		resources:             make(map[int]Resource),
+		resources:             make(map[int]*Resource),
 		callTree:              *newCallGraph(),
 	}
 }
@@ -94,7 +94,7 @@ func (this *Trace) Clear() {
 	this.forks = make(map[int]*ElementFork)
 	this.forkTree = make(map[int][]types.Pair[int, string])
 	this.allocs = make(map[int]*ElementAlloc)
-	this.resources = make(map[int]Resource)
+	this.resources = make(map[int]*Resource)
 	this.callTree = *newCallGraph()
 }
 
@@ -111,39 +111,25 @@ func (this *Trace) AddElement(elem Element) {
 
 	switch e := elem.(type) {
 	case *ElementFork:
-		this.forks[e.objId] = e
+		this.forks[e.childID] = e
 		if _, ok := this.forkTree[routine]; !ok {
 			this.forkTree[routine] = make([]types.Pair[int, string], 0)
 		}
-		this.forkTree[routine] = append(this.forkTree[routine], types.Pair[int, string]{e.objId, e.Pos().String()})
+		this.forkTree[routine] = append(this.forkTree[routine], types.Pair[int, string]{e.childID, e.Pos().String()})
 	}
 
 	this.AddRoutine(routine)
 
-	this.AddResource(elem)
+	switch elem := elem.(type) {
+	case *ElementChannel, *ElementCond, *ElementMutex, *ElementOnce, *ElementWait:
+		this.setResource(elem)
+	case *ElementSelect:
+		for _, c := range elem.cases {
+			this.setResource(c)
+		}
+	}
 
 	this.routines[routine].addElement(elem)
-}
-
-// AddElement adds a resouce if elem has a resource and if it is not created yet
-func (this *Trace) AddResource(elem Element) {
-	switch elem.(type) {
-	case *ElementFork, *ElementFunc, *ElementReturn, *ElementRoutineEnd, *ElementControllFlow, *ElementSelect:
-		return
-	}
-
-	id := elem.ResourceID()
-
-	if _, ok := this.resources[id]; ok {
-		return
-	}
-
-	alloc, ok := this.allocs[id]
-	if !ok {
-		this.AddTraceElementAllocFromElem(elem)
-		alloc, ok = this.allocs[id]
-	}
-	this.resources[id] = NewResource(id, alloc)
 }
 
 // AddRoutine adds an empty routine if not exists
@@ -1134,12 +1120,12 @@ func (this *Iterator) IncreaseIndex(routine int) {
 // MARK: Resources
 // ========================================================
 
-func (this *Trace) GetResourcesPerRout(routID int) []Resource {
+func (this *Trace) GetResourcesPerRout(routID int) []*Resource {
 	return this.routines[routID].Resources()
 }
 
-func (this *Trace) GetResourcesRout() map[int][]Resource {
-	res := make(map[int][]Resource)
+func (this *Trace) GetResourcesRout() map[int][]*Resource {
+	res := make(map[int][]*Resource)
 
 	for id, rout := range this.routines {
 		res[id] = rout.Resources()
@@ -1148,15 +1134,15 @@ func (this *Trace) GetResourcesRout() map[int][]Resource {
 	return res
 }
 
-func (this *Trace) Resources() map[int]Resource {
+func (this *Trace) Resources() map[int]*Resource {
 	return this.resources
 }
 
 // GetAlloc returns the alloc of an element.
 // For an alloc the element is returned.
 // For elements without alloc, nil is returned
-func (this *Trace) GetResources(elem Element) []Resource {
-	res := make([]Resource, 0)
+func (this *Trace) GetResources(elem Element) []*Resource {
+	res := make([]*Resource, 0)
 
 	switch elem := elem.(type) {
 	case *ElementFork, *ElementFunc, *ElementReturn, *ElementRoutineEnd:

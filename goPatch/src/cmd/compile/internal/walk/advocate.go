@@ -203,16 +203,23 @@ func instrumentExprRecursive(n ir.Node) ir.Node {
 // ==================================================
 
 func addAlloc(n ir.Node) ir.Node {
+
 	t, obj := allocatedSync(n)
 	if t == nil || obj == nil {
 		return nil
 	}
 
 	var runtimeName string
+	var info int64
 
 	switch {
-	case isSyncType(t, "Mutex") || isSyncType(t, "RWMutex"):
+	case isSyncType(t, "Mutex"):
 		runtimeName = "AdvocateAllocMutex"
+		info = 0
+
+	case isSyncType(t, "RWMutex"):
+		runtimeName = "AdvocateAllocMutex"
+		info = 1
 
 	case isSyncType(t, "Cond"):
 		runtimeName = "AdvocateAllocCondVar"
@@ -238,6 +245,18 @@ func addAlloc(n ir.Node) ir.Node {
 	addr.SetTypecheck(1)
 
 	unsafeAddr := makeUnsafePointer(addr, n.Pos())
+
+	if runtimeName == "AdvocateAllocMutex" {
+		return typecheck.Call(
+			n.Pos(),
+			fn,
+			[]ir.Node{
+				unsafeAddr,
+				ir.NewInt(n.Pos(), info),
+			},
+			false,
+		)
+	}
 
 	return typecheck.Call(
 		n.Pos(),
@@ -503,10 +522,16 @@ func instrumentParameterCopy(fn *ir.Func) {
 		}
 
 		var runtimeName string
+		var info int64
 
 		switch {
-		case isSyncType(n.Type(), "Mutex") || isSyncType(n.Type(), "RWMutex"):
+		case isSyncType(n.Type(), "Mutex"):
 			runtimeName = "AdvocateAllocMutex"
+			info = 0
+
+		case isSyncType(n.Type(), "RWMutex"):
+			runtimeName = "AdvocateAllocMutex"
+			info = 1
 
 		case isSyncType(n.Type(), "Cond"):
 			runtimeName = "AdvocateAllocCondVar"
@@ -527,12 +552,24 @@ func instrumentParameterCopy(fn *ir.Func) {
 		addr.SetType(types.NewPtr(n.Type()))
 		addr.SetTypecheck(1)
 
-		call := typecheck.Call(
-			n.Pos(),
-			f,
-			[]ir.Node{makeUnsafePointer(addr, n.Pos())},
-			false,
-		)
+		var call ir.Node
+		if runtimeName == "AdvocateAllocMutex" {
+			call = typecheck.Call(
+				n.Pos(),
+				f,
+				[]ir.Node{
+					makeUnsafePointer(addr, n.Pos()),
+					ir.NewInt(n.Pos(), info)},
+				false,
+			)
+		} else {
+			call = typecheck.Call(
+				n.Pos(),
+				f,
+				[]ir.Node{makeUnsafePointer(addr, n.Pos())},
+				false,
+			)
+		}
 
 		calls = append(calls, call)
 	}
