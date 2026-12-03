@@ -737,6 +737,9 @@ func (this *ElementChannel) SetQCount(qc int) {
 // Returns:
 //   - int: the size of the buffer
 func (this *ElementChannel) QSize() int {
+	if this == nil || this.resource == nil {
+		return 0
+	}
 	return this.resource.info
 }
 

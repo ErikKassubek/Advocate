@@ -57,8 +57,8 @@ func BuildStaticBlockingAnalysis() (err error) {
 //   - []int: routines that are blocking bugs
 //   - []int: routines that are leaks
 func CheckBlocking(routs map[int]bool) ([]int, []int) {
-	// return isBlockingBug(routs)
-	return isBlockingSimple(routs)
+	return isBlockingBug(routs)
+	// return isBlockingSimple(routs)
 }
 
 // Check for blocking bugs based on static

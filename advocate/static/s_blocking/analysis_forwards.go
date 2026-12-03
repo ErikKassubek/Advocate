@@ -124,7 +124,7 @@ func parseAllPaths(inst s_ssa.Instruction, rout int) ([]s_ssa.Instruction, *inst
 		return nil, nil
 	}
 
-	log.Debug("FORWARD: ", inst)
+	log.Debug2("FORWARD: ", inst)
 
 	var resInst s_ssa.Instruction
 	var resIWI *instructionWithInfo

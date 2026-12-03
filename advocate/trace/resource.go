@@ -67,7 +67,7 @@ func (this *Trace) FindResource(id int) *Resource {
 }
 
 func (this *Trace) setResource(e Element) {
-	id := e.ID()
+	id := e.ResourceID()
 	r := this.FindResource(id)
 
 	if r == nil {
