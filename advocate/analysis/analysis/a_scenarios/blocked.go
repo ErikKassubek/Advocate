@@ -98,6 +98,7 @@ func Blocked() error {
 	if flags.Static {
 		var err error
 		if !s_blocking.StaticBuild() {
+			log.Debug2("Run Static")
 			err = s_blocking.BuildStaticBlockingAnalysis()
 		}
 

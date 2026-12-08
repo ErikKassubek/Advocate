@@ -30,6 +30,7 @@ func BuildStaticBlockingAnalysis() (err error) {
 
 	data, err = static.BuildStaticData(flags.RootPath)
 	if err != nil {
+		log.Error(err.Error())
 		return err
 	}
 

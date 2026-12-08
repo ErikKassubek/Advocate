@@ -54,7 +54,7 @@ func (this *window) openWindowTrace() {
 
 	tv.window.SetContent(content)
 
-	tv.window.Resize(fyne.NewSize(1728, 972))
+	tv.window.Resize(secondaryWindowSize)
 
 	if toolchain.LastMovedTraceDest != "" {
 		tv.pathSelector.setPath(toolchain.LastMovedTraceDest)

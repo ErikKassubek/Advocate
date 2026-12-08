@@ -71,6 +71,24 @@ func GetGuiChan() chan GuiInfo {
 	return guiChan
 }
 
+func Print(v ...any) {
+	if guiChanSet {
+		guiChan <- GuiInfo{fmt.Sprint(v...), InfoLv}
+	}
+	log.SetFlags(0)
+	defer log.SetFlags(log.LstdFlags)
+	log.Println(v...)
+}
+
+func Printf(format string, v ...any) {
+	if guiChanSet {
+		guiChan <- GuiInfo{fmt.Sprintf(format, v...), InfoLv}
+	}
+	log.SetFlags(0)
+	defer log.SetFlags(log.LstdFlags)
+	log.Println(fmt.Sprintf(format, v...))
+}
+
 // Info logs an information to the terminal
 // Printed in base color
 //
@@ -84,7 +102,10 @@ func Info(v ...any) {
 	if guiChanSet {
 		guiChan <- GuiInfo{fmt.Sprint(v...), InfoLv}
 	}
-	log.Println(v...)
+
+	if showInTerminal {
+		log.Println(v...)
+	}
 }
 
 // Infof logs an information to the terminal

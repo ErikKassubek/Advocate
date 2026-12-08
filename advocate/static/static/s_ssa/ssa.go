@@ -9,8 +9,9 @@
 package s_ssa
 
 import (
+	"advocate/utils/log"
+	"bytes"
 	"fmt"
-	"os"
 
 	"golang.org/x/tools/go/packages"
 	"golang.org/x/tools/go/ssa"
@@ -20,6 +21,7 @@ import (
 // buildSsa creates the ssa.
 // Assumes that packages are already loaded (self.pkgs)
 func (this *Data) buildSsa(pkgs []*packages.Package) {
+	// TODO: build only required packages
 	this.ssa, this.ssaPkgs = ssautil.AllPackages(pkgs, ssa.SanityCheckFunctions)
 	this.ssa.Build()
 	for _, p := range this.ssaPkgs {
@@ -50,8 +52,11 @@ func (this *Data) PrintSsa(onlyOne bool) {
 			seen[fn] = true
 		}
 
-		fmt.Printf("\n============ %s ============\n", fn.String())
-		fn.WriteTo(os.Stdout)
+		log.Printf("\n============ %s ============\n", fn.String())
+
+		var buf bytes.Buffer
+		fn.WriteTo(&buf)
+		log.Print(buf.String())
 
 		for _, anon := range fn.AnonFuncs {
 			printFn(anon)

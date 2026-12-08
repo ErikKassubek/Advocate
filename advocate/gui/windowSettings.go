@@ -37,7 +37,7 @@ func (this *window) openSettings() {
 	)
 
 	se.window.SetContent(content)
-	se.window.Resize(fyne.NewSize(1728, 972))
+	se.window.Resize(secondaryWindowSize)
 
 	se.window.Show()
 }

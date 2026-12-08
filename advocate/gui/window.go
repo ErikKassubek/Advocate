@@ -35,8 +35,6 @@ var (
 	gray   = color.RGBA{200, 200, 200, 255}
 )
 
-var windowSize = fyne.NewSize(1920, 1080)
-
 type window struct {
 	app    fyne.App
 	window fyne.Window

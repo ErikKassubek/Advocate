@@ -16,5 +16,8 @@ var win = window{}
 func Run() {
 	win.create()
 	win.build()
+
+	setConsts()
+
 	win.showAndRun()
 }
