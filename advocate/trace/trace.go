@@ -970,9 +970,9 @@ func (this *Trace) PrintAsTab() {
 
 	i := 1
 	for elem := trIter.Next(); elem != nil; elem = trIter.Next() {
-		if !elem.Replayable() {
-			continue
-		}
+		// if !elem.Replayable() {
+		// 	continue
+		// }
 
 		if elem.Committed() || elem.Pan() {
 			println(printRow(i, elem.RoutineID(), elem.StringMin()))

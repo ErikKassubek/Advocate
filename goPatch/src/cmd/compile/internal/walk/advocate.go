@@ -401,15 +401,15 @@ func instrumentIfChain(n *ir.IfStmt) {
 		// final else
 		if cur.Else != nil {
 			cur.Else = instrumentStmtList(cur.Else)
-			cur.Else = addControllRec(
-				cur.Else,
-				cur.Pos(),
-				numCases,
-				caseNum,
-				"I",
-				true,
-			)
 		}
+		cur.Else = addControllRec(
+			cur.Else,
+			cur.Pos(),
+			numCases,
+			caseNum,
+			"I",
+			true,
+		)
 
 		break
 	}

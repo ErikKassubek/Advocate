@@ -330,8 +330,7 @@ func (this *ElementControllFlow) StringDebug() string {
 // Returns:
 //   - string: The minimal string representation of the element
 func (this *ElementControllFlow) StringMin() string {
-
-	return fmt.Sprintf("%s,-,%s", string(this.op), this.Pos().Short())
+	return fmt.Sprintf("%s,%d,%d", string(this.op), this.chosenCase, this.Pos().Line())
 }
 
 // ========================================================

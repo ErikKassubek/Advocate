@@ -290,8 +290,8 @@ func processElement(tr *trace.Trace, element string, routine int) error {
 		}
 		err = tr.AddTraceElementRoutineEnd(routine, fields[1])
 	case "F":
-		if len(fields) != 6 {
-			return fmt.Errorf("Invalid element: %s. Len: %d. Expected len: 6", element, len(fields))
+		if len(fields) != 5 {
+			return fmt.Errorf("Invalid element: %s. Len: %d. Expected len: 5", element, len(fields))
 		}
 		err = tr.AddTaceElementFunc(routine, fields[1], fields[2], fields[3], fields[4])
 	case "R":

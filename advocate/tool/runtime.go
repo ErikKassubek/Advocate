@@ -102,7 +102,18 @@ func buildRuntime() error {
 		return err
 	}
 
+	// clean cache
+	err = cleanCache(pathGo)
+	if err != nil {
+		log.Errorf("Failed to clean cache.")
+		return err
+	}
+
 	log.Info("Runtime build successfully.")
 
 	return nil
+}
+
+func cleanCache(pathGo string) error {
+	return command.RunCommand(nil, nil, command.NoTimeout, pathGo, "clean", "-cache")
 }

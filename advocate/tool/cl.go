@@ -109,10 +109,10 @@ func CommandLine() bool {
 
 	flag.Parse()
 
-	return check()
+	return processCL()
 }
 
-func check() bool {
+func processCL() bool {
 	log.Info("Run CL Checks")
 
 	if len(os.Args) >= 2 && !strings.HasPrefix(os.Args[1], "-") {
@@ -131,12 +131,16 @@ func check() bool {
 		return false
 	}
 
-	if !checkMode() {
+	if !processMode() {
 		return false
 	}
-	if !checkClosure() {
+
+	if !processClosure() {
 		return false
 	}
+
+	processStatic()
+
 	if flags.Mode != flags.ModeShow && flags.Mode != flags.ModeGui {
 		CheckProg()
 	}
@@ -146,7 +150,7 @@ func check() bool {
 	return true
 }
 
-func checkMode() bool {
+func processMode() bool {
 	flags.Mode = strings.ToLower(flags.Mode)
 
 	switch flags.Mode {
@@ -184,7 +188,7 @@ func checkMode() bool {
 	return true
 }
 
-func checkClosure() bool {
+func processClosure() bool {
 	flags.ClosureType = strings.ToLower(flags.ClosureType)
 
 	switch flags.ClosureType {
@@ -200,5 +204,11 @@ func checkClosure() bool {
 		log.ErrorInfof("\t%s", flags.ClosureReplay)
 		log.ErrorInfof("\t%s", flags.ClosureNone)
 		return false
+	}
+}
+
+func processStatic() {
+	if flags.Mode == flags.ModeAnalysis && flags.Static {
+		flags.RecordPlus = true
 	}
 }
