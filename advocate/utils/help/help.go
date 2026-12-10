@@ -62,9 +62,9 @@ var (
 	stats       = newFlagVal("stats", "false", "", "Create statistics")
 
 	// logging and output
-	verbose    = newFlagVal("verbose", "true", "", "Show additional indo during run")
+	verbose    = newFlagVal("noVerbose", "false", "", "Hide additional indo during run")
 	noProgress = newFlagVal("noProgress", "false", "", "Do not show progress info")
-	output     = newFlagVal("output", "false", "", "Show the output of the executed programs in the terminal. Otherwise it is only in output.log file.")
+	output     = newFlagVal("output", "false", "", "Show the output of the executed programs in the terminal. Otherwise it is only in advocateOutput.log file.")
 
 	// continue
 	cont         = newFlagVal("cont", "false", "", "Continue a partial analysis of tests")

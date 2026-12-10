@@ -198,7 +198,7 @@ var ResultTypeMap = map[ResultType]string{
 	ACloseOnClosed:          "Actual Close on Closed Channel",
 	AConcurrentRecv:         "Concurrent Receive",
 	ACloseOnNilChannel:      "Actual close on nil channel",
-	ABlocking:               "Actual Non-Cyclic Blocking Bug",
+	ABlocking:               "Actual Blocking Bug",
 	ADeadlock:               "Actual Deadlock",
 	ANegWG:                  "Actual negative Wait Group",
 	AUnlockOfNotLockedMutex: "Actual unlock of not locked mutex",

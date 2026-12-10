@@ -72,7 +72,7 @@ func runAnalyzer(pathTrace string,
 			if testFile != "" {
 				return fmt.Errorf("Test run failed and no trace was recorded for: %s -> %s", testFile, testName)
 			} else {
-				return fmt.Errorf("Program run failed and no trace was recorded. See output.log for more info.")
+				return fmt.Errorf("Program run failed and no trace was recorded. See advocateOutput.log for more info.")
 			}
 		}
 		return err

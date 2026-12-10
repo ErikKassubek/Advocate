@@ -9,22 +9,16 @@
 
 package advocatego
 
-import "time"
+import "runtime"
 
 var FinishFunc func()
 var timeoutStarted = false
 
 func startTimeout(timeout int) {
-	if timeoutStarted {
+	if timeoutStarted || timeout < 0 {
 		return
 	}
 
 	timeoutStarted = true
-	if timeout > 0 {
-		// start time timeout
-		go func() {
-			time.Sleep(time.Duration(timeout) * time.Second)
-			panic("Timeout")
-		}()
-	}
+	runtime.SetTimeout(float64(timeout))
 }

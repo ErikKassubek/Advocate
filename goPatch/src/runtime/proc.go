@@ -5437,7 +5437,7 @@ func newproc(fn *funcval) {
 
 		if replayEnabled {
 			replayID := gp.advocateRoutineInfo.replayID
-			if stableID {  
+			if stableID {
 				// get the spawn info from spawns slice if the fork is directly released by partial replay
 				if s, ok := spawnsRout[replayID]; ok && len(s) > 0 {
 					pos := spawnsPos[replayID][0]
@@ -6750,6 +6750,11 @@ func sysmon() {
 			if sched.gcwaiting.Load() || sched.npidle.Load() == gomaxprocs {
 				syscallWake := false
 				next := timeSleepUntil()
+				// ADVOCATE-START
+				if d := timeoutDeadline.Load(); d != 0 && d < next {
+					next = d
+				}
+				// ADVOCATE-END
 				if next > now {
 					sched.sysmonwait.Store(true)
 					unlock(&sched.lock)
@@ -6778,6 +6783,12 @@ func sysmon() {
 			}
 			unlock(&sched.lock)
 		}
+
+		// ADVOCATE-START
+		if d := timeoutDeadline.Load(); d != 0 && nanotime() >= d {
+			fatal("timeout")
+		}
+		// ADVOCATE-END
 
 		lock(&sched.sysmonlock)
 		// Update now in case we blocked on sysmonnote or spent a long time

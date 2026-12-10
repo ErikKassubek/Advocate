@@ -94,7 +94,7 @@ func getOutputInfo() (map[string]string, bool) {
 	// read the output file
 	content, err := os.ReadFile(paths.ResultOutput)
 	if err != nil {
-		res := "No replay info available. Could not read output.log file"
+		res := "No replay info available. Could not read advocateOutput.log file"
 		return map[string]string{"AdvocateFailExplanationInfo": res, "AdvocateFailResplaySucInfo": "information not available"}, false
 	}
 

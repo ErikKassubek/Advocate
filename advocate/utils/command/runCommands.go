@@ -57,7 +57,7 @@ func RunCommand(osOut, osErr *os.File, timeout int, name string, args ...string)
 		fmt.Println("Error:", err)
 		return err
 	}
-	log.Command("WD: ", dir)
+	log.Command(dir)
 	log.Command(cmd.String())
 
 	if flags.Output {

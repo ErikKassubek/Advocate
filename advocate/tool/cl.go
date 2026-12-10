@@ -63,9 +63,10 @@ func CommandLine() bool {
 	flag.BoolVar(&flags.Continue, "cont", false, "Continue a partial analysis of tests")
 
 	flag.BoolVar(&flags.NoWarning, "noWarning", false, "Only show critical bugs")
-	flag.BoolVar(&flags.Verbose, "verbose", false, "Show additional info in terminal")
+	var noVerbose bool
+	flag.BoolVar(&noVerbose, "noVerbose", false, "Hide additional info in terminal")
 	flag.BoolVar(&flags.NoProgress, "noProgress", false, "Do not show progress info")
-	flag.BoolVar(&flags.Output, "output", false, "Show the output of the executed programs in the terminal. Otherwise it is only in output.log file.")
+	flag.BoolVar(&flags.Output, "output", false, "Show the output of the executed programs in the terminal. Otherwise it is only in advocateOutput.log file.")
 
 	flag.BoolVar(&flags.AlwaysPanic, "panic", false, "Panic if the analysis panics")
 	flag.BoolVar(&flags.NoMemorySupervisor, "noMemorySupervisor", false, "Disable the memory supervisor")
@@ -108,6 +109,8 @@ func CommandLine() bool {
 	flag.BoolVar(&flags.DisableStableIDs, "disableStableID", false, "Disable stable routine ids for constraint execution.")
 
 	flag.Parse()
+
+	flags.Verbose = !noVerbose
 
 	return processCL()
 }
