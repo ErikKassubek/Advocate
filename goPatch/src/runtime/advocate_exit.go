@@ -19,38 +19,25 @@ const (
 	ExitCodeDefault          = 0
 	ExitCodePanic            = 3
 	ExitCodeTimeout          = 10
-	ExitCodeLeakUnbuf        = 20
-	ExitCodeLeakBuf          = 21
-	ExitCodeLeakMutex        = 22
-	ExitCodeLeakCond         = 23
-	ExitCodeLeakWG           = 24
+	ExitCodeDeadlock         = 20
 	ExitCodeSendClose        = 30
-	ExitCodeRecvClose        = 31
 	ExitCodeCloseClose       = 32
 	ExitCodeCloseNil         = 33
 	ExitCodeNegativeWG       = 34
 	ExitCodeUnlockBeforeLock = 35
-	ExitCodeCyclic           = 41
-	ExitCodeMixedDeadlock    = 42
 )
 
 var ExitCodeNames = map[int]string{
 	0:  "The replay terminated normally",
 	3:  "The program panicked unexpectedly",
 	10: "Timeout",
-	20: "Leak: Leaking unbuffered channel or select was unstuck",
-	21: "Leak: Leaking buffered channel was unstuck",
-	22: "Leak: Leaking Mutex was unstuck",
-	23: "Leak: Leaking Cond was unstuck",
-	24: "Leak: Leaking WaitGroup was unstuck",
+	20: "all goroutines are asleep - deadlock!",
 	30: "Send on close",
 	31: "Receive on close",
 	32: "Close on close",
 	33: "Close on nil",
 	34: "Negative WaitGroup counter",
 	35: "Unlock of unlocked mutex",
-	41: "Cyclic deadlock",
-	42: "Mixed Deadlock",
 }
 
 // GetExitCode returns the exit code and exit position
@@ -66,7 +53,7 @@ func GetExitCode() (int, string) {
 //
 // Parameter:
 //   - msg any: the panic message
-func SetExitCodeFromPanicMsg(msg any) {
+func SetExitCodeFromPanicMsg(msg any) int{
 	skip := 3
 
 	switch m := msg.(type) {
@@ -99,6 +86,8 @@ func SetExitCodeFromPanicMsg(msg any) {
 		} else if m == "Timeout" {
 			advocateExitCode = ExitCodeTimeout
 			skip = 0
+		} else if m == "Deadlock" {
+			advocateExitCode = ExitCodeDeadlock
 		}
 	default:
 		var p _panic
@@ -111,19 +100,29 @@ func SetExitCodeFromPanicMsg(msg any) {
 		println("END STACK")
 	}
 
-	_, file, line, _ := Caller(skip)
-	advocateExitCodePos = file + posSep + intToString(line)
-
 	if advocateExitCode == 0 {
+		advocateExitCode = ExitCodePanic
+	}
+
+	return skip
+}
+
+func SetExitCodeFromPanicMsgNoWriteBarrier(msg string) {
+	if msg == "Timeout" {
+		advocateExitCode = ExitCodeTimeout
+	} else if msg == "Deadlock" {
+		advocateExitCode = ExitCodeDeadlock
+	} else {
 		advocateExitCode = ExitCodePanic
 	}
 }
 
-// Exit the program with the given code if the program panics.
+
+// Unwind the program with the given code if the program panics.
 //
 // Parameter:
 //   - msg: the panic message
-func AdvocatePanic(msg any) {
+func AdvocateStop(msg any) {
 	// if hasPanicked {
 	// 	println("Second Panic")
 	// 	return
@@ -132,7 +131,11 @@ func AdvocatePanic(msg any) {
 
 	constraintMain.releaseAllBlocked()
 
-	SetExitCodeFromPanicMsg(msg)
+	skip := SetExitCodeFromPanicMsg(msg)
+
+	_, file, line, _ := Caller(skip)
+	advocateExitCodePos = file + posSep + intToString(line)
+
 
 	if IsAdvocateFuzzingEnabled() {
 		FinishFuzzingFunc()
@@ -144,19 +147,46 @@ func AdvocatePanic(msg any) {
 	// 	return
 	// }
 
-	ExitReplayWithCode(advocateExitCode, msg)
+	ShowExit(advocateExitCode, msg)
 }
 
-// Exit the program with the given code.
+// Unwind the program with the given code if the program panics.
+// Does not call Caller
+// Does not violate write barriers
+//
+// Parameter:
+//   - msg: the panic message
+func AdvocateStopFatal(msg string) {
+	// if hasPanicked {
+	// 	println("Second Panic")
+	// 	return
+	// }
+	// hasPanicked = true
+
+	// constraintMain.releaseAllBlocked()
+
+	SetExitCodeFromPanicMsgNoWriteBarrier(msg)
+
+	if IsAdvocateFuzzingEnabled() {
+		FinishFuzzingFunc()  // TODO: make fatal
+	} else if IsTracingEnabled() {
+		FinishTracingFuncFatal()
+	}
+
+	// if !IsReplayEnabled() {
+	// 	return
+	// }
+
+	ShowExitFatal(advocateExitCode)
+}
+
+// Print the exit the program with the given code.
 //
 // Parameter:
 //   - code: the exit code
 //   - msg any: message
-func ExitReplayWithCode(code int, msg any) {
+func ShowExit(code int, msg any) {
 	if !hasReturnedExitCode {
-		// if !isExitCodeConfOnEndElem(code) && !stuckReplayExecutedSuc {
-		// 	return
-		// }
 		println("\nExit Replay with code ", code, ExitCodeNames[code])
 		hasReturnedExitCode = true
 	} else {
@@ -172,6 +202,24 @@ func ExitReplayWithCode(code int, msg any) {
 		printpanics(&p)
 		print("\n")
 	}
+
+	// exit(int32(code))
+}
+
+
+// Print the exit the program with the given code.
+// Does not violate write barriers
+//
+// Parameter:
+//   - code: the exit code
+func ShowExitFatal(code int) {
+	if !hasReturnedExitCode {
+		println("\nExit Replay with code ", code, ExitCodeNames[code])
+		hasReturnedExitCode = true
+	} else {
+		println("Exit code already returned")
+	}
+
 
 	// exit(int32(code))
 }

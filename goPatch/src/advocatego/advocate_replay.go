@@ -461,5 +461,5 @@ func FinishReplay() {
 
 	time.Sleep(time.Second)
 
-	runtime.ExitReplayWithCode(runtime.ExitCodeDefault, "")
+	runtime.ShowExit(runtime.ExitCodeDefault, "")
 }

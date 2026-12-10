@@ -71,6 +71,7 @@ func InitTracing(timeout int, init bool) {
 	// go writeTraceIfFull()
 	// go removeAtomicsIfFull()
 	runtime.FinishTracingFunc = FinishTracing
+	runtime.FinishTracingFuncFatal = FinishTracingFatal
 	runtime.InitTracing(WriteToTraceFile, init)
 }
 
@@ -88,9 +89,9 @@ func FinishTracing() {
 	}
 	hasFinished = true
 
-	if !finishFuzzingStarted {
-		time.Sleep(time.Second)
-	}
+	// if !finishFuzzingStarted {
+	// 	time.Sleep(time.Second)
+	// }
 
 	runtime.AdvocatRoutineExit()
 
@@ -103,6 +104,25 @@ func FinishTracing() {
 	if timerStarted {
 		duration = time.Since(startTime)
 	}
+
+	writeToTraceFiles()
+}
+
+// Write the trace of the program to a file.
+// The trace is written in the file named file_name.
+// The trace is written in the format of advocate.
+// Does not violate write barriers
+//
+func FinishTracingFatal() {
+	if hasFinished {
+		return
+	}
+	hasFinished = true
+
+
+	runtime.DisableTracing()
+
+	runtime.BuildOAT()
 
 	writeToTraceFiles()
 }

@@ -810,7 +810,7 @@ func gopanic(e any) {
 	// ADVOCATE-START
 	if IsTracingEnabled() || replayEnabled {
 		currentGoRoutineInfo().panicked()
-		AdvocatePanic(e)
+		AdvocateStop(e)
 	}
 	// ADVOCATE-END
 
