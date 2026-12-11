@@ -120,7 +120,7 @@ func FinishTracingFatal() {
 
 	runtime.DisableTracing()
 
-	// runtime.BuildOAT()  // TODO: at least for the timeout case this is needed
+	runtime.BuildOAT()  // TODO: at least for the timeout case this is needed
 
 	writeToTraceFiles()
 }
