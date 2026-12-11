@@ -32,11 +32,15 @@ var LastMovedTraceDest = ""
 //   - total bool: merge all already created logs into total log, for fuzzing
 //   - collectReplayFuzzing bool: collect the constraint files
 func collect(progPath, packagePath, destination string, total bool, collectReplayFuzzing bool, outFile **os.File) {
-	if outFile != nil && *outFile != nil {
+	if total && outFile != nil && *outFile != nil {
 		if files.IsOpen(*outFile) {
 			(*outFile).Close()
 			defer func() {
-				*outFile, _ = files.Open(filepath.Join(destination, "output", paths.NameOutput))
+				var err error
+				*outFile, err = files.Open(filepath.Join(destination, "output", paths.NameOutput))
+				if err != nil {
+					log.Debug2(err.Error())
+				}
 			}()
 		}
 	}
@@ -45,7 +49,11 @@ func collect(progPath, packagePath, destination string, total bool, collectRepla
 		paths.NameTrace,
 		paths.NameResultMachine,
 		paths.NameResultReadable,
-		paths.NameOutput,
+		// paths.NameOutput,
+	}
+
+	if total {
+		filesToMove = append(filesToMove, paths.NameOutput)
 	}
 
 	pattersToMove := []string{}

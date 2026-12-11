@@ -114,7 +114,7 @@ func runWorkflowMain(
 			log.Info("Build Program")
 			fmt.Printf("%s build\n", paths.Go)
 			if err := command.RunCommand(origStdout, origStderr, command.NoTimeout, paths.Go, "build"); err != nil {
-				log.Error("Error in building program, removing header and stopping workflow")
+				log.Error("Error in building program, stopping workflow")
 				return 0, 0, err
 			}
 
@@ -150,7 +150,7 @@ func runWorkflowMain(
 		// build the program
 		log.Info("Build program for execution")
 		if err := command.RunCommand(origStdout, origStderr, command.NoTimeout, paths.Go, "build", buildFlags); err != nil {
-			log.Error("Error in building program, removing header and stopping workflow")
+			log.Error("Error in building program, stopping workflow")
 			return 0, 0, err
 		}
 
@@ -209,7 +209,7 @@ func runWorkflowMain(
 			}
 		}
 
-		collect(paths.ProgDir, paths.ProgDir, paths.Result, total, false, &outFile)
+		collect(paths.ProgDir, paths.ProgDir, paths.Result, false, false, &outFile)
 
 		if canceledGui {
 			return 0, 0, fmt.Errorf("Canceled...")
@@ -241,7 +241,7 @@ func runWorkflowMain(
 			// build the program
 			log.Info("Build program for replay")
 			if err := command.RunCommand(origStdout, origStderr, command.NoTimeout, paths.Go, "build", buildFlags); err != nil {
-				log.Error("Error in building program, removing header and stopping workflow")
+				log.Error("Error in building program, stopping workflow")
 				continue
 			}
 
@@ -254,9 +254,6 @@ func runWorkflowMain(
 			log.Info("Run program for replay")
 			execPath := paths.AddLocalPathIndicator(flags.ExecName)
 			err = command.RunCommand(origStdout, origStderr, command.NoTimeout, execPath)
-			if err != nil {
-				log.Error(err)
-			}
 
 			analyzerOutput := filepath.Join(paths.ProgDir, paths.NameTrace)
 
@@ -277,7 +274,7 @@ func runWorkflowMain(
 		RemoveTraces(paths.Prog)
 	}
 
-	collect(paths.ProgDir, paths.ProgDir, paths.Result, total, true, &outFile)
+	collect(paths.ProgDir, paths.ProgDir, paths.Result, true, true, &outFile)
 
 	if canceledGui {
 		return 0, 0, fmt.Errorf("Canceled...")

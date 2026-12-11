@@ -44,8 +44,6 @@ func readProgInfo() (map[bugKeys]string, error) {
 			res[file] = strings.TrimPrefix(lines[i], "FileName: ")
 		} else if strings.Contains(lines[i], "TestName: ") {
 			res[name] = strings.TrimPrefix(lines[i], "TestName: ")
-		} else if strings.Contains(lines[i], "Import added at line: ") {
-			res[importLine] = strings.TrimPrefix(lines[i], "Import added at line: ")
 		}
 	}
 

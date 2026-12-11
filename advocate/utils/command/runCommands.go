@@ -62,12 +62,19 @@ func RunCommand(osOut, osErr *os.File, timeout int, name string, args ...string)
 
 	if flags.Output {
 		if osOut != nil {
-			multiOut := io.MultiWriter(os.Stdout, osOut)
-			cmd.Stdout = multiOut
+			cmd.Stdout = SafeMultiWriter{
+				Writers: []io.Writer{os.Stdout, osOut},
+			}
+		} else {
+			cmd.Stdout = os.Stdout
 		}
+
 		if osErr != nil {
-			multiErr := io.MultiWriter(os.Stderr, osErr)
-			cmd.Stderr = multiErr
+			cmd.Stderr = SafeMultiWriter{
+				Writers: []io.Writer{os.Stderr, osErr},
+			}
+		} else {
+			cmd.Stderr = os.Stderr
 		}
 	} else {
 		cmd.Stdout = os.Stdout
@@ -77,6 +84,25 @@ func RunCommand(osOut, osErr *os.File, timeout int, name string, args ...string)
 	count++
 
 	return cmd.Run()
+}
+
+type SafeMultiWriter struct {
+	Writers []io.Writer
+}
+
+func (m SafeMultiWriter) Write(p []byte) (int, error) {
+	for _, w := range m.Writers {
+		if w == nil {
+			continue
+		}
+
+		_, err := w.Write(p)
+		if err != nil {
+			log.Printf("Output writer error: %v", err)
+		}
+	}
+
+	return len(p), nil
 }
 
 func RunGoModTidy() {

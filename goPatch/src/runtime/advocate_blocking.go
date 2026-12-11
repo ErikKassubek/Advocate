@@ -77,7 +77,7 @@ func BuildOAT() {
 //   - map[uintptr]park: blocked resource, from object memory addres to object info
 //   - uint64: max rout id
 func blockeInfo() (map[uintptr]uint64, uint64) {
-	blocked := make(map[uintptr]uint64, 0)
+	blocked := make(map[uintptr]uint64)
 	var maxID uint64 = 0
 
 	ForEachAdvocateG(func(gp *AdvocateG) {

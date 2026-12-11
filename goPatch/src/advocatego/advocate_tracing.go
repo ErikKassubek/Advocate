@@ -112,17 +112,15 @@ func FinishTracing() {
 // The trace is written in the file named file_name.
 // The trace is written in the format of advocate.
 // Does not violate write barriers
-//
 func FinishTracingFatal() {
 	if hasFinished {
 		return
 	}
 	hasFinished = true
 
-
 	runtime.DisableTracing()
 
-	runtime.BuildOAT()
+	// runtime.BuildOAT()  // TODO: at least for the timeout case this is needed
 
 	writeToTraceFiles()
 }
@@ -131,6 +129,7 @@ func FinishTracingFatal() {
 // with name trace. For each routine, a file is created. The file is named
 // trace_routineId.log. The trace of the routine is written into the file.
 func writeToTraceFiles() {
+
 	startWriting = true
 	numRout := runtime.GetNumberOfRoutines()
 	writeToTraceFileInfo(numRout)
@@ -206,7 +205,7 @@ func writeToTraceFileInfo(numberRoutines int) {
 
 	file, err := os.OpenFile(fileName, os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0644)
 	if err != nil {
-		panic(err)
+		println(err)
 	}
 	defer file.Close()
 
@@ -244,7 +243,6 @@ func writeToTraceFileInfo(numberRoutines int) {
 	} else {
 		file.WriteString("Runtime:0")
 	}
-
 }
 
 // Delete empty files in the trace folder.

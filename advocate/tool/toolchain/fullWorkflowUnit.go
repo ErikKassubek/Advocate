@@ -197,7 +197,7 @@ func runWorkflowUnit(runRecord, runAnalysis, runReplay bool,
 
 			// Move logs and results to the appropriate directory
 			total := fuzzing != -1
-			collect(paths.Prog, packagePath, paths.CurrentResult, total, true, nil)
+			collect(paths.Prog, packagePath, paths.CurrentResult, true, true, nil)
 
 			if err != nil {
 				log.Error(err.Error())

@@ -6691,7 +6691,10 @@ func checkdead() {
 	unlock(&sched.lock) // unlock so that GODEBUG=scheddetail=1 doesn't hang
 
 	// ADVOCATE-START
-	// AdvocateStopFatal("Deadlock")
+	if advocateTriggerFatal(1) {
+		lock(&sched.lock)
+		return
+	}
 	// ADVOCATE-END
 	fatal("all goroutines are asleep - deadlock!")
 }
@@ -6790,7 +6793,10 @@ func sysmon() {
 
 		// ADVOCATE-START
 		if d := timeoutDeadline.Load(); d != 0 && nanotime() >= d {
-			// AdvocateStopFatal("Timeout")
+			timeoutDeadline.Store(0)
+			if advocateTriggerFatal(0) {
+				return
+			}
 			fatal("Timeout")
 		}
 		// ADVOCATE-END

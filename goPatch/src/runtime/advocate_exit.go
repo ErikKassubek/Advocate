@@ -53,7 +53,7 @@ func GetExitCode() (int, string) {
 //
 // Parameter:
 //   - msg any: the panic message
-func SetExitCodeFromPanicMsg(msg any) int{
+func SetExitCodeFromPanicMsg(msg any) int {
 	skip := 3
 
 	switch m := msg.(type) {
@@ -117,7 +117,6 @@ func SetExitCodeFromPanicMsgNoWriteBarrier(msg string) {
 	}
 }
 
-
 // Unwind the program with the given code if the program panics.
 //
 // Parameter:
@@ -135,7 +134,6 @@ func AdvocateStop(msg any) {
 
 	_, file, line, _ := Caller(skip)
 	advocateExitCodePos = file + posSep + intToString(line)
-
 
 	if IsAdvocateFuzzingEnabled() {
 		FinishFuzzingFunc()
@@ -156,7 +154,7 @@ func AdvocateStop(msg any) {
 //
 // Parameter:
 //   - msg: the panic message
-func AdvocateStopFatal(msg string) {
+func AdvocateStopFatal(reason uint32) {
 	// if hasPanicked {
 	// 	println("Second Panic")
 	// 	return
@@ -165,10 +163,15 @@ func AdvocateStopFatal(msg string) {
 
 	// constraintMain.releaseAllBlocked()
 
+	msg := "Timeout"
+	if reason == 1 {
+		msg = "Deadlock"
+	}
+
 	SetExitCodeFromPanicMsgNoWriteBarrier(msg)
 
 	if IsAdvocateFuzzingEnabled() {
-		FinishFuzzingFunc()  // TODO: make fatal
+		FinishFuzzingFunc() // TODO: make fatal
 	} else if IsTracingEnabled() {
 		FinishTracingFuncFatal()
 	}
@@ -206,7 +209,6 @@ func ShowExit(code int, msg any) {
 	// exit(int32(code))
 }
 
-
 // Print the exit the program with the given code.
 // Does not violate write barriers
 //
@@ -220,6 +222,10 @@ func ShowExitFatal(code int) {
 		println("Exit code already returned")
 	}
 
+	if code == ExitCodeDeadlock {
+		fatal("all goroutines are asleep - deadlock!")
+	}
+	fatal("Timeout")
 
 	// exit(int32(code))
 }
