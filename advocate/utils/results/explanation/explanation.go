@@ -228,14 +228,13 @@ func readAnalysisResults(path string, index int, fileWithHeader string) (buginfo
 
 	obj := make(map[int][]bugObj)
 
-	posAlreadyKnown := make(map[string]int, 0)
-
 	for i := 2; i < len(bugFields); i++ {
 		bugElems := strings.Split(bugFields[i], ";")
 		if len(bugElems) == 0 {
 			continue
 		}
 
+		posAlreadyKnown := make(map[string]int, 0)
 		obj[i] = make([]bugObj, 0)
 
 		for _, elem := range bugElems {

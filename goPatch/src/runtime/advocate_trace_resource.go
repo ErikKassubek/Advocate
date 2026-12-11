@@ -24,9 +24,9 @@ type AdvocateTraceResource struct {
 	addr unsafe.Pointer
 }
 
-func newAdvocateTraceResource(id uint64, addr unsafe.Pointer) (AdvocateTraceResource, uint64) {
+func newAdvocateTraceResource(id uint64, addr unsafe.Pointer, objType string, info int, file string, line int) (AdvocateTraceResource, uint64) {
 	if id == 0 {
-		id = GetAdvocateObjectID()
+		id = AdvocateCallerFromPos(objType, info, file, line)
 	}
 
 	return AdvocateTraceResource{id, addr}, id

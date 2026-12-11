@@ -417,8 +417,6 @@ func (this *ElementWait) StringGui() string {
 		res += ",🗲"
 	}
 	return res
-
-	return res
 }
 
 // StringGui returns the gui string representation of the element

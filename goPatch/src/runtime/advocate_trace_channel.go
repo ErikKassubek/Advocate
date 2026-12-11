@@ -71,7 +71,7 @@ func AdvocateChanReq(c *hchan, op Operation, isNil bool) int {
 	}
 
 	var res AdvocateTraceResource
-	res, c.id = newAdvocateTraceResource(c.id, unsafe.Pointer(c))
+	res, c.id = newAdvocateTraceResource(c.id, unsafe.Pointer(c), "C", int(c.dataqsiz), file, line)
 
 	elem := AdvocateTraceChannel{
 		tReq:  timer,
@@ -106,7 +106,7 @@ func AdvocateChanClose(c *hchan) int {
 	}
 
 	var res AdvocateTraceResource
-	res, c.id = newAdvocateTraceResource(c.id, unsafe.Pointer(c))
+	res, c.id = newAdvocateTraceResource(c.id, unsafe.Pointer(c), "C", int(c.dataqsiz), file, line)
 
 	elem := AdvocateTraceChannel{
 		tReq:   timer,

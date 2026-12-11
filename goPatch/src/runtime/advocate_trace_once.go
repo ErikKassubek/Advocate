@@ -54,7 +54,7 @@ func AdvocateOnceReq(mem unsafe.Pointer, id uint64) (int, uint64) {
 	}
 
 	var res AdvocateTraceResource
-	res, id = newAdvocateTraceResource(id, mem)
+	res, id = newAdvocateTraceResource(id, mem, "O", 0, file, line)
 
 	elem := AdvocateTraceOnce{
 		tReq: timer,

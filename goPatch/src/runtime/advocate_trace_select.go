@@ -82,7 +82,7 @@ func AdvocateSelectReq(cases *[]scase, nsends int, ncases int, block bool) int {
 			}
 		} else {
 			var res AdvocateTraceResource
-			res, c.id = newAdvocateTraceResource(c.id, unsafe.Pointer(c))
+			res, c.id = newAdvocateTraceResource(c.id, unsafe.Pointer(c), "C", int(c.dataqsiz), file, line)
 			caseElements[casi] = AdvocateTraceChannel{
 				tReq:  timer,
 				res:   res,
@@ -178,9 +178,14 @@ func AdvocateSelectReqOneNonDef(c *hchan, send bool) int {
 
 	var caseElem AdvocateTraceChannel
 
+	_, file, line, _ := Caller(CallerSkipSelectOneDef)
+	if AdvocateIgnore(file) {
+		return -1
+	}
+
 	if c != nil {
 		var res AdvocateTraceResource
-		res, c.id = newAdvocateTraceResource(c.id, unsafe.Pointer(c))
+		res, c.id = newAdvocateTraceResource(c.id, unsafe.Pointer(c), "C", int(c.dataqsiz), file, line)
 		caseElem = AdvocateTraceChannel{
 			tReq:  timer,
 			res:   res,
@@ -192,11 +197,6 @@ func AdvocateSelectReqOneNonDef(c *hchan, send bool) int {
 			tReq: timer,
 			op:   opChan,
 		}
-	}
-
-	_, file, line, _ := Caller(CallerSkipSelectOneDef)
-	if AdvocateIgnore(file) {
-		return -1
 	}
 
 	cases := make([]AdvocateTraceChannel, 1)

@@ -68,7 +68,7 @@ func AdvocateWaitGroupAdd(mem unsafe.Pointer, id uint64, delta int, val int32) (
 	}
 
 	var res AdvocateTraceResource
-	res, id = newAdvocateTraceResource(id, mem)
+	res, id = newAdvocateTraceResource(id, mem, "W", 0, file, line)
 
 	elem := AdvocateTraceWaitGroup{
 		tReq:  timer,
@@ -106,7 +106,7 @@ func AdvocateWaitGroupWaitReq(mem unsafe.Pointer, id uint64) (int, uint64) {
 	}
 
 	var res AdvocateTraceResource
-	res, id = newAdvocateTraceResource(id, mem)
+	res, id = newAdvocateTraceResource(id, mem, "W", 0, file, line)
 
 	elem := AdvocateTraceWaitGroup{
 		tReq: timer,

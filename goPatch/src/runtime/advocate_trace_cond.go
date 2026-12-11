@@ -52,7 +52,7 @@ func AdvocateCondReq(mem unsafe.Pointer, id uint64, op Operation) (int, uint64) 
 		return -1, id
 	}
 
-	res, id := newAdvocateTraceResource(id, mem)
+	res, id := newAdvocateTraceResource(id, mem, "D", 0, file, line)
 
 	elem := AdvocateTraceCond{
 		tReq: timer,

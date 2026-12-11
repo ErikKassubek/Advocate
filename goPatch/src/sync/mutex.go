@@ -78,7 +78,7 @@ func (m *Mutex) Lock() {
 	// this information. advocateIndex is used for AdvocatePost to find the
 	// pre event.
 	var advocateIndex int
-	advocateIndex, m.id = runtime.AdvocateMutexReq(unsafe.Pointer(m), m.id, runtime.OperationMutexLock)
+	advocateIndex, m.id = runtime.AdvocateMutexReq(unsafe.Pointer(m), m.id, runtime.OperationMutexLock, !runtime.IsRWMutex)
 
 	if chWait != nil {
 		runtime.AckReplay(key)
@@ -107,7 +107,7 @@ func (m *Mutex) TryLock() bool {
 	// AdvocateMutexReq records, that a routine tries to lock a mutex.
 	// advocateIndex is used for AdvocateMutexCom to find the pre event.
 	var advocateIndex int
-	advocateIndex, m.id = runtime.AdvocateMutexReq(unsafe.Pointer(m), m.id, runtime.OperationMutexTryLock)
+	advocateIndex, m.id = runtime.AdvocateMutexReq(unsafe.Pointer(m), m.id, runtime.OperationMutexTryLock, !runtime.IsRWMutex)
 
 	if chWait != nil {
 		runtime.AckReplay(key)
@@ -143,7 +143,7 @@ func (m *Mutex) Unlock() {
 	// Here the post is seperatly recorded to easy the implementation for
 	// the rw mutexes.
 	var advocateIndex int
-	advocateIndex, m.id = runtime.AdvocateMutexReq(unsafe.Pointer(m), m.id, runtime.OperationMutexUnlock)
+	advocateIndex, m.id = runtime.AdvocateMutexReq(unsafe.Pointer(m), m.id, runtime.OperationMutexUnlock, !runtime.IsRWMutex)
 	// ADVOCATE-END
 
 	m.mu.Unlock()
