@@ -6794,10 +6794,9 @@ func sysmon() {
 		// ADVOCATE-START
 		if d := timeoutDeadline.Load(); d != 0 && nanotime() >= d {
 			timeoutDeadline.Store(0)
-			if advocateTriggerFatal(0) {
-				return
+			if !advocateTriggerFatal(0) {
+				fatal("Timeout")
 			}
-			fatal("Timeout")
 		}
 		// ADVOCATE-END
 
