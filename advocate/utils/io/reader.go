@@ -48,6 +48,8 @@ func CreateTraceFromFiles(folderPath string, asMain bool) (*trace.Trace, int, in
 		return nil, 0, 0, err
 	}
 
+	a_base.ClearData()
+
 	tr := trace.NewTrace()
 
 	elemCounter := 0

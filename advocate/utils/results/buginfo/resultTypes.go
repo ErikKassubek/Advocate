@@ -124,15 +124,15 @@ func (rt ResultType) String() string {
 	case AUnlockOfNotLockedMutex:
 		return "Actual unlock of not locked mutex:"
 	case PSendOnClosed:
-		return "Possible send on closed channel:"
+		return "Potential send on closed channel:"
 	case PNegWG:
-		return "Possible negative waitgroup counter:"
+		return "Potential negative waitgroup counter:"
 	case PUnlockBeforeLock:
-		return "Possible unlock of a not locked mutex:"
+		return "Potential unlock of a not locked mutex:"
 	case PCyclicDeadlock:
-		return "Possible cyclic deadlock:"
+		return "Potential cyclic deadlock:"
 	case PMixedDeadlock:
-		return "Possible Mixed Deadlock:"
+		return "Potential Mixed Deadlock:"
 	case LUnknown:
 		return "Leak on routine"
 	case LChan:

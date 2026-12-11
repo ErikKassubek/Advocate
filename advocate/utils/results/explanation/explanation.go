@@ -228,14 +228,13 @@ func readAnalysisResults(path string, index int, fileWithHeader string) (buginfo
 
 	obj := make(map[int][]bugObj)
 
-	posAlreadyKnown := make(map[string]int, 0)
-
 	for i := 2; i < len(bugFields); i++ {
 		bugElems := strings.Split(bugFields[i], ";")
 		if len(bugElems) == 0 {
 			continue
 		}
 
+		posAlreadyKnown := make(map[string]int, 0)
 		obj[i] = make([]bugObj, 0)
 
 		for _, elem := range bugElems {
@@ -460,9 +459,9 @@ func writeFile(path string, index string, description map[bugKeys]string,
 	// create the file
 	fileName := ""
 	if fuzzing == -1 {
-		fileName = filepath.Join(folderName, fmt.Sprintf("bug_%s_%s.md", strings.ToLower(description[crit]), index))
+		fileName = filepath.Join(folderName, fmt.Sprintf("bug_%s_%s_%s.md", strings.ToLower(description[crit]), strings.ToLower(description[class]), index))
 	} else {
-		fileName = filepath.Join(folderName, fmt.Sprintf("bug_%s_%d_%s.md", strings.ToLower(description[crit]), fuzzing, index))
+		fileName = filepath.Join(folderName, fmt.Sprintf("bug_%s_%s_%d_%s.md", strings.ToLower(description[crit]), strings.ToLower(description[class]), fuzzing, index))
 	}
 	file, err := os.Create(fileName)
 	if err != nil {

@@ -35,6 +35,8 @@ type AdvocateTraceMutex struct {
 	pan  bool
 }
 
+const IsRWMutex = true
+
 var lastRWOp = make(map[uint64]int64) // routine -> tCom
 var lastRWOpLock mutex
 
@@ -44,11 +46,12 @@ var lastRWOpLock mutex
 //   - mem unsafe.Pointer: memory address
 //   - id uint64: id of the mutex
 //   - op Operation: type of operation
+//   - isRWMutex bool: true if it is an rwmutex, false if it is an mutex
 //
 // Returns:
 //   - index of the operation in the trace
 //   - index of the mutex
-func AdvocateMutexReq(mem unsafe.Pointer, id uint64, op Operation) (int, uint64) {
+func AdvocateMutexReq(mem unsafe.Pointer, id uint64, op Operation, isRWMutex bool) (int, uint64) {
 	if AdvocateTracingDisabled {
 		return -1, id
 	}
@@ -61,7 +64,11 @@ func AdvocateMutexReq(mem unsafe.Pointer, id uint64, op Operation) (int, uint64)
 		return -1, id
 	}
 
-	res, id := newAdvocateTraceResource(id, mem)
+	info := 0
+	if isRWMutex {
+		info = 1
+	}
+	res, id := newAdvocateTraceResource(id, mem, "M", info, file, line)
 
 	elem := AdvocateTraceMutex{
 		tReq: timer,

@@ -43,9 +43,17 @@ func AdvocateAlloc(objType string, info int) uint64 {
 		return 0
 	}
 
-	timer := GetNextTimeStep()
-
 	_, file, line, _ := Caller(2)
+
+	return AdvocateCallerFromPos(objType, info, file, line)
+}
+
+func AdvocateCallerFromPos(objType string, info int, file string, line int) uint64 {
+	if AdvocateTracingDisabled {
+		return 0
+	}
+
+	timer := GetNextTimeStep()
 
 	id := GetAdvocateObjectID()
 

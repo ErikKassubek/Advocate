@@ -24,7 +24,7 @@ func Clear(total bool) {
 	}
 }
 
-// ClearData resets all data structures used in th analysis
+// ClearData resets all data structures used in the analysis
 func ClearData() {
 	CloseData = make(map[int]*trace.ElementChannel)
 	LastSendRoutine = make(map[int]map[int]ElemWithVc)

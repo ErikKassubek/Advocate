@@ -91,22 +91,15 @@ func UpdateChannel(ch *trace.ElementChannel) {
 				// advance index of receive routine, send routine is already advanced
 				a_base.MainTraceIter.IncreaseIndex(partnerRout)
 			} else {
-				if cl { // recv on closed channel
+				if cl { // send on closed channel
 					SendC(ch)
 				}
 			}
 
-		case trace.ChannelRecv: // should not occur, but better save than sorry
+		case trace.ChannelRecv:
 			partner := ch.GetPartner()
-			if partner != nil {
-				partnerRout := partner.RoutineID()
-				Unbuffered(partner, ch)
-				// advance index of receive routine, send routine is already advanced
-				a_base.MainTraceIter.IncreaseIndex(partnerRout)
-			} else {
-				if cl { // recv on closed channel
-					RecvC(ch, a_vc.CurrentVC, a_vc.CurrentWVC, false)
-				}
+			if partner == nil && cl {
+				RecvC(ch, a_vc.CurrentVC, a_vc.CurrentWVC, false)
 			}
 		case trace.ChannelClose:
 			Close(ch)
@@ -183,6 +176,7 @@ func UpdateSelect(se *trace.ElementSelect) {
 //   - tID_send string: the position of the send in the program
 //   - tID_recv string: the position of the receive in the program
 func Unbuffered(sender trace.Element, recv trace.Element) {
+	id := sender.ResourceID()
 	if flags.AnalysisCasesMap[flags.ConcurrentRecv] || a_base.AnalysisFuzzingFlow { // or fuzzing
 		switch r := recv.(type) {
 		case *trace.ElementChannel:
@@ -210,23 +204,17 @@ func Unbuffered(sender trace.Element, recv trace.Element) {
 		}
 
 		// for detection of send on closed
-		a_base.HasSend[sender.ResourceID()] = true
-		a_base.MostRecentSend[sender.RoutineID()][sender.ResourceID()] = a_base.ElemWithVcVal{
+		a_base.HasSend[id] = true
+		a_base.MostRecentSend[sender.RoutineID()][id] = a_base.ElemWithVcVal{
 			Elem: sender,
-			Vc:   a_base.MostRecentSend[sender.RoutineID()][sender.ResourceID()].Vc.Sync(a_vc.CurrentVC[sender.RoutineID()]).Copy(),
-			Val:  sender.ResourceID()}
+			Vc:   a_base.MostRecentSend[sender.RoutineID()][id].Vc.Sync(a_vc.CurrentVC[sender.RoutineID()]).Copy(),
+			Val:  id}
 
 		// for detection of receive on closed
-		a_base.HasReceived[sender.ResourceID()] = true
-		a_base.MostRecentReceive[recv.RoutineID()][sender.ResourceID()] = a_base.ElemWithVcVal{Elem: recv,
-			Vc:  a_base.MostRecentReceive[recv.RoutineID()][sender.ResourceID()].Vc.Sync(a_vc.CurrentVC[recv.RoutineID()]).Copy(),
-			Val: sender.ResourceID(),
-		}
-	}
-
-	if flags.AnalysisCasesMap[flags.SendOnClosed] {
-		if _, ok := a_base.CloseData[sender.ResourceID()]; ok {
-			a_scenarios.FoundSendOnClosedChannel(sender, true)
+		a_base.HasReceived[id] = true
+		a_base.MostRecentReceive[recv.RoutineID()][id] = a_base.ElemWithVcVal{Elem: recv,
+			Vc:  a_base.MostRecentReceive[recv.RoutineID()][id].Vc.Sync(a_vc.CurrentVC[recv.RoutineID()]).Copy(),
+			Val: id,
 		}
 	}
 

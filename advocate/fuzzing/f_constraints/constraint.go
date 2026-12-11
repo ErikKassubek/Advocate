@@ -184,7 +184,6 @@ func (this *Constraint) Copy() Constraint {
 func (this *Constraint) Len() int {
 	if this == nil {
 		panic("Constratin Len NIL")
-		return 0
 	}
 	return len(this.Elems)
 }
@@ -264,7 +263,13 @@ func MergeClosureConstraint(closure, constr *Constraint) (*Constraint, error) {
 	if flags.ClosureType == flags.ClosureReplay {
 		return mergeClosureConstraintSimple(closure, constr)
 	}
-	return mergeClosureConstraintInterlace(closure, constr)
+
+	res, err := mergeClosureConstraintInterlace(closure, constr)
+	if err != nil {
+		return mergeClosureConstraintSimple(closure, constr)
+	}
+
+	return res, err
 }
 
 func mergeClosureConstraintSimple(closure, constr *Constraint) (*Constraint, error) {

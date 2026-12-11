@@ -15,6 +15,7 @@ import (
 	"advocate/analysis/hb/a_clock"
 	"advocate/trace"
 	"advocate/utils/flags"
+	"advocate/utils/log"
 	"advocate/utils/results/buginfo"
 	"advocate/utils/results/results"
 	"advocate/utils/timer"
@@ -35,7 +36,7 @@ func CheckForCommunicationOnClosedChannel(ch *trace.ElementChannel) {
 	// check if there is an earlier send, that could happen concurrently to close
 	if flags.AnalysisCasesMap[flags.SendOnClosed] && a_base.HasSend[id] {
 		for routine, mrs := range a_base.MostRecentSend {
-			happensBefore := a_clock.GetHappensBefore(mrs[id].Vc, a_base.CloseData[id].VC(a_clock.Strong))
+			happensBefore := a_clock.GetHappensBefore(mrs[id].Vc, ch.VC(a_clock.Strong))
 
 			elem := mrs[id].Elem
 
@@ -58,6 +59,8 @@ func CheckForCommunicationOnClosedChannel(ch *trace.ElementChannel) {
 					File:       ch.File(),
 					Line:       ch.Line(),
 				}
+
+				log.Debug2("A ", mrs[id], " ", mrs[id].Vc, " ", ch, ch.VC(a_clock.Strong))
 
 				results.Result(results.CRITICAL, buginfo.PSendOnClosed, []results.ResultElem{arg1}, []results.ResultElem{arg2})
 			}
@@ -134,7 +137,7 @@ func CheckForClosedOnClosed(ch *trace.ElementChannel) {
 		}
 
 		arg1 := results.TraceElementResult{
-			RoutineID:  ch.RoutineID(),
+			RoutineID:  oldClose.RoutineID(),
 			ResourceID: id,
 			TRequest:   oldClose.T(trace.Request),
 			ObjType:    "CC",
