@@ -74,6 +74,7 @@ func CheckForUnlockBeforeLock() {
 		maxFlow, graph, err := calculateMaxFlow(graph)
 		if err != nil {
 			log.Error("Could not check for unlock before lock: ", err)
+			continue
 		}
 
 		nrUnlock := len(a_base.AllUnlocks)

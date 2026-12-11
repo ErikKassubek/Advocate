@@ -28,7 +28,7 @@ type BugClass string
 
 const (
 	Actual          BugClass = "Actual"
-	Potential       BugClass = "Possible"
+	Potential       BugClass = "Potential"
 	Runtime         BugClass = "Runtime"
 	UnknownBugClass BugClass = "Unknown"
 )
@@ -100,7 +100,7 @@ var bugInfo = map[buginfo.ResultType]ResultTypeInfo{
 
 	buginfo.PSendOnClosed: {
 		Bug, Potential,
-		"Possible Send on Closed Channel",
+		"Potential Send on Closed Channel",
 		"The analyzer detected a possible send on a closed channel.\n" +
 			"Although the send on a closed channel did not occur during the recording, " +
 			"it is possible that it will occur, based on the happens before relation.\n" +
@@ -108,7 +108,7 @@ var bugInfo = map[buginfo.ResultType]ResultTypeInfo{
 	},
 	buginfo.PNegWG: {
 		Bug, Potential,
-		"Possible Negative WaitGroup Counter",
+		"Potential Negative WaitGroup Counter",
 		"The analyzer detected a possible negative WaitGroup counter.\n" +
 			"Although the negative counter did not occur during the recording, " +
 			"it is possible that it will occur, based on the happens before relation.\n" +
@@ -116,7 +116,7 @@ var bugInfo = map[buginfo.ResultType]ResultTypeInfo{
 	},
 	buginfo.PUnlockBeforeLock: {
 		Bug, Potential,
-		"Possible Unlock of Not Locked Mutex",
+		"Potential Unlock of Not Locked Mutex",
 		"The analyzer detected a possible unlock on a not locked mutex.\n" +
 			"Although the unlock of a not locked mutex did not occur during the recording, " +
 			"it is possible that it will occur, based on the happens before relation.\n" +
@@ -124,7 +124,7 @@ var bugInfo = map[buginfo.ResultType]ResultTypeInfo{
 	},
 	buginfo.PCyclicDeadlock: {
 		Bug, Potential,
-		"Possible Cyclic Deadlock",
+		"Potential Cyclic Deadlock",
 		"The analysis detected a possible cyclic deadlock.\n" +
 			"If this deadlock contains or influences the run of the main routine, this can " +
 			"result in the program getting stuck. Otherwise it can lead to an unnecessary use of " +
@@ -132,7 +132,7 @@ var bugInfo = map[buginfo.ResultType]ResultTypeInfo{
 	},
 	buginfo.PMixedDeadlock: {
 		Bug, Potential,
-		"Possible Mixed Deadlock",
+		"Potential Mixed Deadlock",
 		"The analysis detected a Possible Mixed Deadlock.\n" +
 			"A mixed deadlock is a situation, where two routines are blocked on each other, " +
 			"because they are waiting to send or receive on a channel, while holding locks " +
@@ -217,7 +217,7 @@ var exitCodeExplanation = map[string]string{
 	"10": "The replay got stuck during the execution.\n" +
 		"The main routine has already finished, but the trace still contains not executed operations.\n" +
 		"This can be caused by a stuck replay.\n" +
-		"Possible causes are:\n" +
+		"Potential causes are:\n" +
 		"    - The program was altered between recording and replay\n" +
 		"    - The program execution path is not deterministic, e.g. its execution path is determined by a random number\n" +
 		"    - The program execution path depends on the order of not tracked operations\n" +
@@ -226,7 +226,7 @@ var exitCodeExplanation = map[string]string{
 	"11": "The replay got stuck during the execution.\n" +
 		"A waiting trace element was not executed for a long time.\n" +
 		"This can be caused by a stuck replay.\n" +
-		"Possible causes are:\n" +
+		"Potential causes are:\n" +
 		"    - The program was altered between recording and replay\n" +
 		"    - The program execution path is not deterministic, e.g. its execution path is determined by a random number\n" +
 		"    - The program execution path depends on the order of not tracked operations\n" +
@@ -235,7 +235,7 @@ var exitCodeExplanation = map[string]string{
 	"12": "The replay got stuck during the execution.\n" +
 		"No trace element was executed for a long tim.\n" +
 		"This can be caused by a stuck replay.\n" +
-		"Possible causes are:\n" +
+		"Potential causes are:\n" +
 		"    - The program was altered between recording and replay\n" +
 		"    - The program execution path is not deterministic, e.g. its execution path is determined by a random number\n" +
 		"    - The program execution path depends on the order of not tracked operations\n" +
@@ -244,7 +244,7 @@ var exitCodeExplanation = map[string]string{
 	"13": "The replay got stuck during the execution.\n" +
 		"The program tried to execute an operation, even though all elements in the trace have already been executed.\n" +
 		"This can be caused by a stuck replay.\n" +
-		"Possible causes are:\n" +
+		"Potential causes are:\n" +
 		"    - The program was altered between recording and replay\n" +
 		"    - The program execution path is not deterministic, e.g. its execution path is determined by a random number\n" +
 		"    - The program execution path depends on the order of not tracked operations\n" +

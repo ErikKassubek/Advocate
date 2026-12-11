@@ -328,7 +328,18 @@ func CreateResultFiles(noPrint bool) (int, error) {
 			counter++
 		}
 
+		containsPanic := false
 		for _, result := range resultCriticalMachine {
+			if strings.HasPrefix(result, string(buginfo.ASendOnClosed)) || strings.HasPrefix(result, string(buginfo.ACloseOnClosed)) {
+				containsPanic = true
+				break
+			}
+		}
+
+		for _, result := range resultCriticalMachine {
+			if containsPanic && (strings.HasPrefix(result, string(buginfo.ABlocking)) || strings.HasPrefix(result, string(buginfo.ADeadlock))) {
+				continue
+			}
 			resMachine += result
 		}
 	}
@@ -357,6 +368,7 @@ func CreateResultFiles(noPrint bool) (int, error) {
 		}
 
 		for _, result := range resultInformationMachine {
+			log.Debug2("RES: ", result)
 			resMachine += result
 		}
 	}

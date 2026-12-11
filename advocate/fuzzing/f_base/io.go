@@ -257,7 +257,7 @@ func WriteConstraint(tracePath string, tr *trace.Trace, constr, closure *f_const
 	if closure != nil {
 		fullConstr, err = f_constraints.MergeClosureConstraint(closure, constr)
 		if err != nil {
-			log.Info("Rewrite not possible")
+			log.Important("Rewrite not possible: ", err.Error())
 			return err
 		}
 	}

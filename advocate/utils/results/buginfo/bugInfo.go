@@ -205,11 +205,11 @@ var ResultTypeMap = map[ResultType]string{
 
 	SBlocking: "Actual Blocking Bug (static)",
 
-	PSendOnClosed:     "Possible send on closed channel",
-	PNegWG:            "Possible negative waitgroup counter",
-	PUnlockBeforeLock: "Possible unlock of a not locked mutex",
-	PCyclicDeadlock:   "Possible cyclic deadlock",
-	PMixedDeadlock:    "Possible Mixed Deadlock",
+	PSendOnClosed:     "Potential send on closed channel",
+	PNegWG:            "Potential negative waitgroup counter",
+	PUnlockBeforeLock: "Potential unlock of a not locked mutex",
+	PCyclicDeadlock:   "Potential cyclic deadlock",
+	PMixedDeadlock:    "Potential Mixed Deadlock",
 
 	LUnknown:   "Leak on routine or unknown element",
 	LChan:      "Leak on channel",
