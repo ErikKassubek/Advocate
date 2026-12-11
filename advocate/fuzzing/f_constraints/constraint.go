@@ -260,6 +260,7 @@ func (this *Constraint) sort() {
 }
 
 func MergeClosureConstraint(closure, constr *Constraint) (*Constraint, error) {
+	return constr, nil
 	if flags.ClosureType == flags.ClosureReplay {
 		return mergeClosureConstraintSimple(closure, constr)
 	}

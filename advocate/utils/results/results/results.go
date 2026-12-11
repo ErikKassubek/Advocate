@@ -368,7 +368,6 @@ func CreateResultFiles(noPrint bool) (int, error) {
 		}
 
 		for _, result := range resultInformationMachine {
-			log.Debug2("RES: ", result)
 			resMachine += result
 		}
 	}

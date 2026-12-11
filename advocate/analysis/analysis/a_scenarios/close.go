@@ -15,7 +15,6 @@ import (
 	"advocate/analysis/hb/a_clock"
 	"advocate/trace"
 	"advocate/utils/flags"
-	"advocate/utils/log"
 	"advocate/utils/results/buginfo"
 	"advocate/utils/results/results"
 	"advocate/utils/timer"
@@ -59,8 +58,6 @@ func CheckForCommunicationOnClosedChannel(ch *trace.ElementChannel) {
 					File:       ch.File(),
 					Line:       ch.Line(),
 				}
-
-				log.Debug2("A ", mrs[id], " ", mrs[id].Vc, " ", ch, ch.VC(a_clock.Strong))
 
 				results.Result(results.CRITICAL, buginfo.PSendOnClosed, []results.ResultElem{arg1}, []results.ResultElem{arg2})
 			}

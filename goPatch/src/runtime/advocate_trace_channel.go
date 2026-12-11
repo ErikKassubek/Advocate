@@ -40,7 +40,6 @@ type AdvocateTraceChannel struct {
 	op     Operation
 	cl     bool
 	oId    uint64
-	qSize  uint
 	qCount uint
 	file   string
 	line   int
@@ -113,7 +112,6 @@ func AdvocateChanClose(c *hchan) int {
 		tCom:   timer,
 		res:    res,
 		op:     OperationChannelClose,
-		qSize:  c.dataqsiz,
 		qCount: c.qcount,
 		file:   file,
 		line:   line,
@@ -140,47 +138,58 @@ func AdvocateChanCom(index int, c *hchan, op Operation) {
 	}
 
 	elem := currentGoRoutineInfo().getElement(index).(AdvocateTraceChannel)
+	elem.tCom = time
 
-	set := false
-
-	if elem.qSize == 0 { // unbuffered channel
-		if elem.op == OperationChannelSend {
+	if c.dataqsiz == 0 { // unbuffered channel
+		set := false
+		switch elem.op {
+		case OperationChannelSend:
 			lock(&unbufferedChannelComRecvMutex)
-			if tpost, ok := unbufferedChannelComRecv[elem.res.id]; ok {
+			tpost, ok := unbufferedChannelComRecv[elem.res.id]
+			unlock(&unbufferedChannelComRecvMutex)
+			if ok {
 				elem.tCom = tpost - 1
+				lock(&unbufferedChannelComRecvMutex)
 				delete(unbufferedChannelComRecv, elem.res.id)
+				unlock(&unbufferedChannelComRecvMutex)
 			} else {
 				elem.tCom = time
 				lock(&unbufferedChannelComSendMutex)
 				unbufferedChannelComSend[elem.res.id] = time
 				unlock(&unbufferedChannelComSendMutex)
 			}
-			unlock(&unbufferedChannelComRecvMutex)
 			set = true
-		} else if elem.op == OperationChannelRecv {
+		case OperationChannelRecv:
 			lock(&unbufferedChannelComSendMutex)
-			if tpost, ok := unbufferedChannelComSend[elem.res.id]; ok {
+			tpost, ok := unbufferedChannelComSend[elem.res.id]
+			unlock(&unbufferedChannelComSendMutex)
+			if ok {
 				elem.tCom = tpost + 1
+				lock(&unbufferedChannelComSendMutex)
 				delete(unbufferedChannelComSend, elem.res.id)
+				unlock(&unbufferedChannelComSendMutex)
 			} else {
 				elem.tCom = time
+				lock(&unbufferedChannelComRecvMutex)
 				unbufferedChannelComRecv[elem.res.id] = time
+				unlock(&unbufferedChannelComRecvMutex)
 			}
-			unlock(&unbufferedChannelComSendMutex)
+
 			set = true
+		}
+		if !set {
+			elem.tCom = time
 		}
 	}
 
-	if !set {
-		elem.tCom = time
-	}
 	elem.qCount = c.qcount
 
 	if c != nil {
-		if op == OperationChannelSend {
+		switch op {
+		case OperationChannelSend:
 			c.numberSend++
 			elem.oId = c.numberSend
-		} else if op == OperationChannelRecv {
+		case OperationChannelRecv:
 			c.numberRecv++
 			elem.oId = c.numberRecv
 		}

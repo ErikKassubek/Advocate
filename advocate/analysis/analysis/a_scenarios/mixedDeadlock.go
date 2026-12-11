@@ -482,13 +482,14 @@ func mdReportCandidate(
 	}
 
 	// holder's lock acquire element
+	holderLockReq := holderRef.RD.Requests[0]
 	holderLockRes := results.TraceElementResult{
-		RoutineID:  int(holderRef.RD.Thread),
-		ResourceID: holderRef.LockID.ID,
-		TRequest:   holderCD.Elem.T(trace.Request),
-		ObjType:    "DC",
-		File:       holderCD.Elem.File(),
-		Line:       holderCD.Elem.Line(),
+		RoutineID:  int(waiterRef.RD.Thread),
+		ResourceID: waiterRef.LockID.ID,
+		TRequest:   holderLockReq.T(trace.Request),
+		ObjType:    "ML",
+		File:       holderLockReq.File(),
+		Line:       holderLockReq.Line(),
 	}
 
 	// waiter's channel element
@@ -507,7 +508,7 @@ func mdReportCandidate(
 		RoutineID:  int(waiterRef.RD.Thread),
 		ResourceID: waiterRef.LockID.ID,
 		TRequest:   waiterLockReq.T(trace.Request),
-		ObjType:    "DC",
+		ObjType:    "ML",
 		File:       waiterLockReq.File(),
 		Line:       waiterLockReq.Line(),
 	}

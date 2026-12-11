@@ -253,7 +253,10 @@ func runWorkflowMain(
 			// run the program
 			log.Info("Run program for replay")
 			execPath := paths.AddLocalPathIndicator(flags.ExecName)
-			command.RunCommand(origStdout, origStderr, command.NoTimeout, execPath)
+			err = command.RunCommand(origStdout, origStderr, command.NoTimeout, execPath)
+			if err != nil {
+				log.Error(err)
+			}
 
 			analyzerOutput := filepath.Join(paths.ProgDir, paths.NameTrace)
 

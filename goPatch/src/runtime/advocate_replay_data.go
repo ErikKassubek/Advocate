@@ -15,7 +15,7 @@ var (
 	constraintMain Constraint
 	waiting        = newWaitingOps()
 
-	stableID = true
+	stableID        = true
 	spawnsRout      = make(map[int][]int)
 	spawnsPos       = make(map[int][]string)
 	maxRoutineIndex = 0
@@ -43,19 +43,18 @@ var (
 	currentWaitingSize = 0
 )
 
-const printDebug = false
+const printDebug = true
 const experiments = true
 const withTimeout = true
 
 func SetSpawns(spRout map[int][]int, spPos map[int][]string) {
 	if spRout == nil {
-		stableID = false 
+		stableID = false
 		if printDebug {
 			println("NO STABLE ID")
 		}
 		return
 	}
-
 
 	if printDebug {
 		println("SET SPAWN")
