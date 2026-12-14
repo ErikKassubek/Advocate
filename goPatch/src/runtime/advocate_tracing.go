@@ -12,7 +12,6 @@
 package runtime
 
 var FinishTracingFunc func()
-var FinishTracingFuncFatal func()
 var writeTraceToFileFunc func(routine int, fromRuntime bool) bool
 
 var tracingStartNano int64

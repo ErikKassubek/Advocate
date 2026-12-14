@@ -71,7 +71,6 @@ func InitTracing(timeout int, init bool) {
 	// go writeTraceIfFull()
 	// go removeAtomicsIfFull()
 	runtime.FinishTracingFunc = FinishTracing
-	runtime.FinishTracingFuncFatal = FinishTracingFatal
 	runtime.InitTracing(WriteToTraceFile, init)
 }
 
@@ -108,23 +107,6 @@ func FinishTracing() {
 	writeToTraceFiles()
 }
 
-// Write the trace of the program to a file.
-// The trace is written in the file named file_name.
-// The trace is written in the format of advocate.
-// Does not violate write barriers
-func FinishTracingFatal() {
-	if hasFinished {
-		return
-	}
-	hasFinished = true
-
-	runtime.DisableTracing()
-
-	runtime.BuildOAT()  // TODO: at least for the timeout case this is needed
-
-	writeToTraceFiles()
-}
-
 // Write the trace to a set of files. The traces are written into a folder
 // with name trace. For each routine, a file is created. The file is named
 // trace_routineId.log. The trace of the routine is written into the file.
@@ -136,7 +118,8 @@ func writeToTraceFiles() {
 
 	currentlyWriting := make([]int, 0)
 
-	for i := 1; i <= numRout+1; i++ {
+	for _, i_u := range runtime.GetIDsOfRoutines() {
+		i := int(i_u)
 		active, writing := runtime.IsActive(i)
 		if !active {
 			continue
@@ -190,6 +173,7 @@ func WriteToTraceFile(routine int, fromRuntime bool) bool {
 
 	for res := range c {
 		if _, err := file.WriteString(res); err != nil {
+			println("ERROR IN WRITE TRACE: ", err.Error())
 			panic(err)
 		}
 	}

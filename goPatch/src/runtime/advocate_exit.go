@@ -173,7 +173,7 @@ func AdvocateStopFatal(reason uint32) {
 	if IsAdvocateFuzzingEnabled() {
 		FinishFuzzingFunc() // TODO: make fatal
 	} else if IsTracingEnabled() {
-		FinishTracingFuncFatal()
+		FinishTracingFunc()
 	}
 
 	// if !IsReplayEnabled() {

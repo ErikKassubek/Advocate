@@ -217,8 +217,6 @@ func AdvocateChanPostCausedByClose(index int) {
 	elem.tCom = time
 	elem.cl = true
 
-	println(elem.line)
-
 	if elem.op == OperationChannelSend {
 		elem.pan = true
 	}

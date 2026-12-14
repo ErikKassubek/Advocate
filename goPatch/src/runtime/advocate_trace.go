@@ -33,7 +33,7 @@ const (
 	OperationRWMutexRUnlock  Operation = "rwmutexrunlock"
 	OperationRWMutexTryRLock Operation = "rwmutexTryrlock"
 
-	OperationOnceDo    Operation = "onceDo"
+	OperationOnceDo Operation = "onceDo"
 
 	OperationWaitgroupAddDone Operation = "wgAdddone"
 	OperationWaitgroupWait    Operation = "wgWait"
@@ -54,13 +54,12 @@ const (
 	OperationAtomicAnd            Operation = "atomicAnd"
 	OperationAtomicOr             Operation = "atomicOr"
 
-	OperationAllocChan  Operation = "allocChan"
-	OperationAllocMutex Operation = "allocMutex"
-	OperationAllocCond  Operation = "allocCond"
-	OperationAllocWg    Operation = "allocWg"
-	OperationAllocOnce Operation = "allocOnce"
+	OperationAllocChan   Operation = "allocChan"
+	OperationAllocMutex  Operation = "allocMutex"
+	OperationAllocCond   Operation = "allocCond"
+	OperationAllocWg     Operation = "allocWg"
+	OperationAllocOnce   Operation = "allocOnce"
 	OperationAllocAtomic Operation = "allocAtomic"
-
 
 	OperationFunctionCall   Operation = "funcCall"
 	OperationFunctionReturn Operation = "funcReturn"
@@ -295,8 +294,27 @@ func buildTraceElemStringSep(sep string, values ...any) string {
 //   - number of routines in the trace
 func GetNumberOfRoutines() int {
 	lock(&AdvocateRoutinesLock)
-	defer unlock(&AdvocateRoutinesLock)
-	return len(AdvocateRoutines)
+	l := len(AdvocateRoutines)
+	unlock(&AdvocateRoutinesLock)
+	return l
+}
+
+// RoutineIDs returns the ids of the routines in the trace
+// The ids are in random order
+//
+// Returns:
+//   - []int: routine ids
+func GetIDsOfRoutines() []uint64 {
+	ids := make([]uint64, 0)
+	lock(&AdvocateRoutinesLock)
+	for id := range AdvocateRoutines {
+		if id == 0 { // not sure why it is even in
+			continue
+		}
+		ids = append(ids, id)
+	}
+	unlock(&AdvocateRoutinesLock)
+	return ids
 }
 
 // DeleteTrace removes all trace elements from the trace
@@ -322,7 +340,7 @@ func DeleteTrace() {
 // Returns:
 //   - bool: true if the operation should be ignored, false otherwise
 //
-// WARNING: there are two ignore functions, one in cmd/compile/interal/walk/advocate.go and 
+// WARNING: there are two ignore functions, one in cmd/compile/interal/walk/advocate.go and
 // one in src/runtime/advpcate_trace.go.
 // Make sure that they are equivalent.
 func AdvocateIgnore(file string) bool {
