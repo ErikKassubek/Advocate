@@ -201,6 +201,26 @@ func (this *Constraint) releaseAllBlocked() {
 }
 
 func (this *Constraint) releaseOldest() {
+	last := lastReleseTime.Load()
+
+	lastReleseTime.Store(currentTime())
+
+	if last-currentTime() > timeoutPerOp {
+		if printDebug {
+			println("TIMEOUT")
+		}
+		timeoutRun = true
+		timeoutCounter++
+
+		if timeoutCounter > maxTimeout {
+			timeoutMaxReached = true
+			DisableReplay()
+			sleep(0.01)
+			ReleaseAllBlocked()
+			return
+		}
+	}
+
 	lock(&this.mu)
 
 	oldestKey := ""

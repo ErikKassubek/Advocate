@@ -445,7 +445,7 @@ type sudog struct {
 	c        maybeTraceableChan // channel
 
 	// ADVOCATE-START
-	replayEnabled bool
+	// advocateReplayEnabled bool
 	// ADVOCATE-END
 }
 

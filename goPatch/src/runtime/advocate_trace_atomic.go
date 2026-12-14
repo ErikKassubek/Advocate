@@ -35,7 +35,7 @@ type AdvocateTraceAtomic struct {
 //   - op Operation: the operation type
 //   - skip iny: skip for Caller
 func AdvocateAtomic[T int32 | int64 | uint32 | uint64 | uintptr | unsafe.Pointer](addr *T, op Operation, skip int) {
-	if AdvocateTracingDisabled {
+	if !AdvocateTracingEnabled.Load() {
 		return
 	}
 

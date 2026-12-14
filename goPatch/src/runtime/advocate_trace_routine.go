@@ -42,7 +42,7 @@ type AdvocateTraceRoutineExit struct {
 //   - line int32: line where the routine was created
 func AdvocateSpawnCaller(callerRoutine *AdvocateRoutine, newID uint64, file string,
 	line int32) {
-	if AdvocateTracingDisabled {
+	if !AdvocateTracingEnabled.Load() {
 		return
 	}
 
@@ -64,7 +64,7 @@ func AdvocateSpawnCaller(callerRoutine *AdvocateRoutine, newID uint64, file stri
 
 // Record the finish of a routine
 func AdvocatRoutineExit() {
-	if AdvocateTracingDisabled {
+	if !AdvocateTracingEnabled.Load() {
 		return
 	}
 

@@ -115,7 +115,7 @@ func (this *Trace) AddElement(elem Element) {
 		if _, ok := this.forkTree[routine]; !ok {
 			this.forkTree[routine] = make([]types.Pair[int, string], 0)
 		}
-		this.forkTree[routine] = append(this.forkTree[routine], types.Pair[int, string]{e.childID, e.Pos().String()})
+		this.forkTree[routine] = append(this.forkTree[routine], types.Pair[int, string]{X: e.childID, Y: e.Pos().String()})
 	}
 
 	this.AddRoutine(routine)
@@ -555,7 +555,7 @@ func (a sortByTSort) Less(i, j int) bool {
 
 // Sort each routine of the trace by tPost
 func (this *Trace) Sort() {
-	for routine, _ := range this.routines {
+	for routine := range this.routines {
 		this.routines[routine].Sort()
 	}
 }

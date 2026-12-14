@@ -5435,7 +5435,7 @@ func newproc(fn *funcval) {
 			<-chWait
 		}
 
-		if replayEnabled {
+		if advocateReplayEnabled.Load() {
 			replayID := gp.advocateRoutineInfo.replayID
 			if stableID {
 				// get the spawn info from spawns slice if the fork is directly released by partial replay
@@ -6761,6 +6761,11 @@ func sysmon() {
 				if d := timeoutDeadline.Load(); d != 0 && d < next {
 					next = d
 				}
+				if advocateReplayEnabled.Load() {
+					if t := advocateTickNext.Load(); t != 0 && t < next {
+						next = t
+					}
+				}
 				// ADVOCATE-END
 				if next > now {
 					sched.sysmonwait.Store(true)
@@ -6798,6 +6803,16 @@ func sysmon() {
 				fatal("Timeout")
 			}
 		}
+
+		if advocateReplayEnabled.Load() {
+			if t := advocateTickNext.Load(); t != 0 {
+				if n := nanotime(); n >= t {
+					advocateTickNext.Store(n + advocateTickPeriod)
+					advocateTriggerTick()
+				}
+			}
+		}
+
 		// ADVOCATE-END
 
 		lock(&sched.sysmonlock)

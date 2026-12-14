@@ -61,7 +61,7 @@ func NewCond(l Locker) *Cond {
 //
 //go:linkname AdvocateAllocCondVar runtime.AdvocateAllocCondVar
 func AdvocateAllocCondVar(ptr unsafe.Pointer) {
-	if runtime.AdvocateTracingDisabled {
+	if !runtime.AdvocateTracingEnabled.Load() {
 		return
 	}
 	c := (*Cond)(ptr)

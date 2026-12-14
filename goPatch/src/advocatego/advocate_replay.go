@@ -75,7 +75,8 @@ func startReplay(timeout int) {
 	readSpawnTree(tracePathRewritten)
 
 	startTimeout(timeout) // global max runtime
-	// runtime.Timeout()     // max block for each operation
+	startTimeoutOp()    // max block for each operation
+
 
 	// DetectBlockingGC(0)
 

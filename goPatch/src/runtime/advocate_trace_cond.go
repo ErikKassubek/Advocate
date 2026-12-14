@@ -41,7 +41,7 @@ type AdvocateTraceCond struct {
  * 	index of the operation in the trace
  */
 func AdvocateCondReq(mem unsafe.Pointer, id uint64, op Operation) (int, uint64) {
-	if AdvocateTracingDisabled {
+	if !AdvocateTracingEnabled.Load() {
 		return -1, id
 	}
 
@@ -71,7 +71,7 @@ func AdvocateCondReq(mem unsafe.Pointer, id uint64, op Operation) (int, uint64) 
  * 	index: index of the operation in the trace
  */
 func AdvocateCondCom(index int) {
-	if AdvocateTracingDisabled {
+	if !AdvocateTracingEnabled.Load() {
 		return
 	}
 

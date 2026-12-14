@@ -46,6 +46,9 @@ func InitFuzzing(tracePath string, timeout int, init bool) {
 
 	InitTracing(timeout, init)
 
+	startTimeout(timeout)
+	startTimeoutOp()
+
 	runtime.FinishFuzzingFunc = FinishFuzzing
 	if tracePath == "" { // GoFuzz
 		fuzzingSelectPath := "fuzzingData.log"

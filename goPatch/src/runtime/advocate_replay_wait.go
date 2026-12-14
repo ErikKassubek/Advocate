@@ -16,12 +16,13 @@ import (
 )
 
 const releaseSleep = 0.01
-const timeoutSec = 4
+var timeoutPerOp = sToNs(4)
 const maxTimeout = 5
 
 var lastReleseTime atomic.Int64
 var timeoutRun = false
 var timeoutMaxReached = false
+var timeoutCounter = 0
 
 type waitingOp struct {
 	ch chan int
@@ -86,7 +87,7 @@ func (this *waitingOps) remove(elem *ConstraintElem) {
 // TODO:
 //   - maybe add the bool return back in so we do not need to channel if it is released without additional info
 func WaitForReplay(op Operation, skip int) (string, chan int) {
-	if !replayEnabled {
+	if !advocateReplayEnabled.Load() {
 		return "", nil
 	}
 
@@ -120,7 +121,7 @@ func WaitForReplay(op Operation, skip int) (string, chan int) {
 //   - string: element key
 //   - chan int: channel to wait on, if nil the operation does not need to wait
 func WaitForReplayPath(op Operation, file string, line int) (string, chan int) {
-	if !replayEnabled {
+	if !advocateReplayEnabled.Load() {
 		return "", nil
 	}
 
@@ -180,38 +181,38 @@ func AckReplay(key string) {
 }
 
 // Call as background routine
-func Timeout() {
-	if !withTimeout {
-		return
-	}
+// func Timeout() {
+// 	if !withTimeout {
+// 		return
+// 	}
 
-	lastReleseTime.Store(currentTime())
-	timeoutNs := sToNs(timeoutSec)
-	timeoutCounter := 0
+// 	lastReleseTime.Store(currentTime())
+// 	timeoutNs := sToNs(timeoutSec)
+// 	timeoutCounter := 0
 
-	for {
-		sleep(timeoutSec)
+// 	for {
+// 		sleep(timeoutSec)
 
-		last := lastReleseTime.Load()
+// 		last := lastReleseTime.Load()
 
-		if last-currentTime() > timeoutNs {
-			if printDebug {
-				println("TIMEOUT")
-			}
-			timeoutRun = true
-			timeoutCounter++
+// 		if last-currentTime() > timeoutNs {
+// 			if printDebug {
+// 				println("TIMEOUT")
+// 			}
+// 			timeoutRun = true
+// 			timeoutCounter++
 
-			if timeoutCounter > maxTimeout {
-				timeoutMaxReached = true
-				DisableReplay()
-				sleep(0.01)
-				ReleaseAllBlocked()
-				return
-			}
-		}
-		constraintMain.releaseOldest()
-	}
-}
+// 			if timeoutCounter > maxTimeout {
+// 				timeoutMaxReached = true
+// 				DisableReplay()
+// 				sleep(0.01)
+// 				ReleaseAllBlocked()
+// 				return
+// 			}
+// 		}
+// 	constraintMain.releaseOldest()
+// 	}
+// }
 
 func GetReplayInfo() (bool, bool, bool, int) {
 	return timeoutRun, timeoutMaxReached, false, maxWaitingSize // TODO: maybe add ack timeout
@@ -268,7 +269,7 @@ func WaitForReplayFinish() bool {
 	startTime := currentTime()
 	allEventExec := true
 
-	if replayEnabled {
+	if advocateReplayEnabled.Load() {
 		for {
 			if constraintMain.isDone() {
 				break

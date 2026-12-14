@@ -48,7 +48,7 @@ func advocateFunctionCall() {
 	pc, fileDef, lineDef, _ := Caller(1)
 	funcName := FuncForPC(pc).Name()
 
-	if AdvocateTracingDisabled && funcName != "main.main" {
+	if !AdvocateTracingEnabled.Load() && funcName != "main.main" {
 		return
 	}
 
@@ -90,7 +90,7 @@ func advocateFunctionCall() {
 }
 
 func advocateFunctionCallInit() {
-	if AdvocateTracingDisabled {
+	if !AdvocateTracingEnabled.Load() {
 		return
 	}
 
@@ -117,7 +117,7 @@ func advocateFunctionCallInit() {
 // Returns:
 //   - index of the operation in the trace
 func advocateFunctionReturn() {
-	if AdvocateTracingDisabled {
+	if !AdvocateTracingEnabled.Load() {
 		return
 	}
 

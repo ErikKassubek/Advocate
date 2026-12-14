@@ -37,7 +37,7 @@ type AdvocateTraceControllFlow struct {
 //   - numCases int: number of cases
 //   - chosenCase int: number of chosen case
 func advocateControllFlow(ct string, numCases, chosenCase int) {
-	if AdvocateTracingDisabled {
+	if !AdvocateTracingEnabled.Load() {
 		return
 	}
 

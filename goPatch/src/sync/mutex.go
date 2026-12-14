@@ -52,7 +52,7 @@ type Locker interface {
 //
 //go:linkname AdvocateAllocMutex runtime.AdvocateAllocMutex
 func AdvocateAllocMutex(ptr unsafe.Pointer, info int) {
-	if runtime.AdvocateTracingDisabled {
+	if !runtime.AdvocateTracingEnabled.Load() {
 		return
 	}
 

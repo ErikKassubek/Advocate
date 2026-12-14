@@ -9,14 +9,18 @@
 
 package runtime
 
+import (
+	"internal/runtime/atomic"
+)
+
 const (
 	selectPreferredTimeoutSec int64   = 2
 	flowSleepTimeSec          float64 = 3
 )
 
 var (
-	advocateFuzzingEnabled       = false
-	advocateFuzzingReplayEnabled = false
+	advocateFuzzingEnabled       atomic.Bool
+	advocateFuzzingReplayEnabled atomic.Bool
 	fuzzingSelectData            = make(map[string][]int)
 	fuzzingSelectDataIndex       = make(map[string]int)
 
@@ -31,23 +35,16 @@ var (
 func InitFuzzingSelect(selectData map[string][]int, fuzzingFlow map[string][]int) {
 	selects = selectData
 
-	advocateFuzzingEnabled = true
-	selectEnabled = true
+	advocateFuzzingEnabled.Store(true)
+	selectEnabled.Store(true)
 }
 
 // InitFuzzingReplay initializes fuzzing based on full replay
 func InitFuzzingReplay() {
-	advocateFuzzingEnabled = true
-	advocateFuzzingReplayEnabled = true
+	advocateFuzzingEnabled.Store(true)
+	advocateFuzzingReplayEnabled.Store(true)
 }
 
-// Get if fuzzing is enables
-//
-// Returns:
-//   - bool: true if fuzzing is enabled, false otherwise
-func IsAdvocateFuzzingEnabled() bool {
-	return advocateFuzzingEnabled
-}
 
 // TODO: fix for gfuzz
 
@@ -60,7 +57,7 @@ func IsAdvocateFuzzingEnabled() bool {
 //   - bool: true if a preferred case exists, false otherwise
 //   - int: preferred case, -1 for default
 func AdvocateFuzzingGetPreferredCase(skip int) (bool, int) {
-	if !advocateFuzzingEnabled {
+	if !advocateFuzzingEnabled.Load() {
 		return false, 0
 	}
 

@@ -57,7 +57,7 @@ type AdvocateTraceChannel struct {
 // Returns:
 //   - int: index of the operation in the trace, return -1 if it is a atomic operation
 func AdvocateChanReq(c *hchan, op Operation, isNil bool) int {
-	if AdvocateTracingDisabled {
+	if !AdvocateTracingEnabled.Load() {
 		return -1
 	}
 
@@ -93,7 +93,7 @@ func AdvocateChanReq(c *hchan, op Operation, isNil bool) int {
 // Returns:
 //   - index of the operation in the trace
 func AdvocateChanClose(c *hchan) int {
-	if AdvocateTracingDisabled {
+	if !AdvocateTracingEnabled.Load() {
 		return -1
 	}
 
@@ -127,7 +127,7 @@ func AdvocateChanClose(c *hchan) int {
 //   - c: the channel
 //   - op: the operation
 func AdvocateChanCom(index int, c *hchan, op Operation) {
-	if AdvocateTracingDisabled {
+	if !AdvocateTracingEnabled.Load() {
 		return
 	}
 
@@ -202,7 +202,7 @@ func AdvocateChanCom(index int, c *hchan, op Operation) {
 // Args:
 //   - index: index of the operation in the trace
 func AdvocateChanPostCausedByClose(index int) {
-	if AdvocateTracingDisabled {
+	if !AdvocateTracingEnabled.Load() {
 		return
 	}
 

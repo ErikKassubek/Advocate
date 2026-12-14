@@ -66,29 +66,34 @@ var ResultTypes = map[ResultType]bool{
 	ACloseOnNilChannel:      true,
 	ANegWG:                  true,
 	AUnlockOfNotLockedMutex: true,
-	ABlockingLocal:          true,
-	ADeadlockLocal:          true,
-	AMixedDeadlockLocal:     true,
-	ABlockingGlobal:         true,
-	ADeadlockGlobal:         true,
-	AMixedDeadlockGlobal:    true,
-	AConcurrentRecv:         true,
-	SBlocking:               true,
-	PSendOnClosed:           true,
-	PNegWG:                  true,
-	PUnlockBeforeLock:       true,
-	PCyclicDeadlock:         true,
-	PMixedDeadlock:          true,
-	LUnknown:                true,
-	LChan:                   true,
-	LNilChan:                true,
-	LSelect:                 true,
-	LMutex:                  true,
-	LWaitGroup:              true,
-	LCond:                   true,
-	RUnknownPanic:           true,
-	RTimeout:                true,
-	RReplayFail:             true,
+
+	ABlockingLocal:       true,
+	ADeadlockLocal:       true,
+	AMixedDeadlockLocal:  true,
+	ABlockingGlobal:      true,
+	ADeadlockGlobal:      true,
+	AMixedDeadlockGlobal: true,
+
+	AConcurrentRecv: true,
+
+	SBlocking: true,
+
+	PSendOnClosed:     true,
+	PNegWG:            true,
+	PUnlockBeforeLock: true,
+	PCyclicDeadlock:   true,
+	PMixedDeadlock:    true,
+
+	LUnknown:      true,
+	LChan:         true,
+	LNilChan:      true,
+	LSelect:       true,
+	LMutex:        true,
+	LWaitGroup:    true,
+	LCond:         true,
+	RUnknownPanic: true,
+	RTimeout:      true,
+	RReplayFail:   true,
 }
 
 var ResultTypesSorted = []ResultType{
@@ -97,19 +102,24 @@ var ResultTypesSorted = []ResultType{
 	ACloseOnNilChannel,
 	ANegWG,
 	AUnlockOfNotLockedMutex,
+
 	ABlockingGlobal,
 	ADeadlockGlobal,
 	AMixedDeadlockGlobal,
 	ABlockingLocal,
 	ADeadlockLocal,
 	AMixedDeadlockLocal,
+
 	AConcurrentRecv,
+
 	SBlocking,
+
 	PSendOnClosed,
 	PNegWG,
 	PUnlockBeforeLock,
 	PCyclicDeadlock,
 	PMixedDeadlock,
+
 	LUnknown,
 	LChan,
 	LNilChan,
@@ -117,6 +127,7 @@ var ResultTypesSorted = []ResultType{
 	LMutex,
 	LWaitGroup,
 	LCond,
+
 	RUnknownPanic,
 	RTimeout,
 	RReplayFail,
@@ -171,6 +182,23 @@ var ResultTypesPanic = map[ResultType]bool{
 	ABlockingGlobal:         true,
 	ADeadlockGlobal:         true,
 	AMixedDeadlockGlobal:    true,
+}
+
+var ResultTypesBlocking = map[ResultType]bool{
+	ABlockingGlobal:      true,
+	ADeadlockGlobal:      true,
+	AMixedDeadlockGlobal: true,
+	ABlockingLocal:       true,
+	ADeadlockLocal:       true,
+	AMixedDeadlockLocal:  true,
+
+	LUnknown:   true,
+	LChan:      true,
+	LNilChan:   true,
+	LSelect:    true,
+	LMutex:     true,
+	LWaitGroup: true,
+	LCond:      true,
 }
 
 func OrderedResult(m map[ResultType]bool) []ResultType {

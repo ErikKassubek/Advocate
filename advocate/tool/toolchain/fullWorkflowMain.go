@@ -138,7 +138,7 @@ func runWorkflowMain(
 		}
 
 		// Build args
-		buildFlags, err := buildArgsMain(paths.Prog, false, "1", false, fuzzing, false)
+		buildFlags, err := buildArgsMain(paths.Prog, false, "1", false, fuzzing)
 		if err != nil {
 			return 0, 0, fmt.Errorf("Error in adding header: %v", err)
 		}
@@ -234,7 +234,7 @@ func runWorkflowMain(
 			}
 			f_base.MaxRewriteExec = traceNumInt
 
-			buildFlags, err := buildArgsMain(paths.Prog, true, traceNum, true, fuzzing, false)
+			buildFlags, err := buildArgsMain(paths.Prog, true, traceNum, true, fuzzing)
 			if err != nil {
 				return 0, 0, err
 			}

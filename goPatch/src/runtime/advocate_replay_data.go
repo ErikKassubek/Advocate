@@ -11,6 +11,10 @@
 
 package runtime
 
+import (
+	"internal/runtime/atomic"
+)
+
 var (
 	constraintMain Constraint
 	waiting        = newWaitingOps()
@@ -21,8 +25,8 @@ var (
 	maxRoutineIndex = 0
 	selects         = make(map[string][]int)
 
-	replayEnabled = false
-	selectEnabled = false
+	advocateReplayEnabled atomic.Bool
+	selectEnabled         atomic.Bool
 )
 
 var (

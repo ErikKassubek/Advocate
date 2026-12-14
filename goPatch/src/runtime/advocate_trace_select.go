@@ -51,7 +51,7 @@ type AdvocateTraceSelect struct {
 // Returns:
 //   - index of the operation in the trace
 func AdvocateSelectReq(cases *[]scase, nsends int, ncases int, block bool) int {
-	if AdvocateTracingDisabled || cases == nil {
+	if !AdvocateTracingEnabled.Load() || cases == nil {
 		return -1
 	}
 
@@ -114,7 +114,7 @@ func AdvocateSelectReq(cases *[]scase, nsends int, ncases int, block bool) int {
 //   - selIndex: index of the chosen case in the select
 //   - rClosed: true if the channel was closed at another routine
 func AdvocateSelectCom(index int, c *hchan, selIndex int, rClosed bool) {
-	if AdvocateTracingDisabled {
+	if !AdvocateTracingEnabled.Load() {
 		return
 	}
 
@@ -162,7 +162,7 @@ func AdvocateSelectCom(index int, c *hchan, selIndex int, rClosed bool) {
 // Returns:
 //   - index of the operation in the trace
 func AdvocateSelectReqOneNonDef(c *hchan, send bool) int {
-	if AdvocateTracingDisabled {
+	if !AdvocateTracingEnabled.Load() {
 		return -1
 	}
 
@@ -220,7 +220,7 @@ func AdvocateSelectReqOneNonDef(c *hchan, send bool) int {
 //   - res: true for channel, false for default
 //   - c *hchan: the channel in the select cases
 func AdvocateSelectComOneNonDef(index int, res bool, c *hchan) {
-	if AdvocateTracingDisabled {
+	if !AdvocateTracingEnabled.Load() {
 		return
 	}
 

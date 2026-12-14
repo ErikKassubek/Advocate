@@ -39,7 +39,7 @@ type AdvocateTraceAlloc struct {
  * 	(int): id for the channel
  */
 func AdvocateAlloc(objType string, info int) uint64 {
-	if AdvocateTracingDisabled {
+	if !AdvocateTracingEnabled.Load() {
 		return 0
 	}
 
@@ -49,7 +49,7 @@ func AdvocateAlloc(objType string, info int) uint64 {
 }
 
 func AdvocateCallerFromPos(objType string, info int, file string, line int) uint64 {
-	if AdvocateTracingDisabled {
+	if !AdvocateTracingEnabled.Load() {
 		return 0
 	}
 

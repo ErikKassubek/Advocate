@@ -22,7 +22,7 @@ var tracingStartNano int64
 //   - writeToTraceFile func(r int, f bool) bool
 //   - init bool: true if called from init, false otherwise
 func InitTracing(writeToTraceFile func(r int, f bool) bool, init bool) {
-	AdvocateTracingDisabled = false
+	AdvocateTracingEnabled.Store(true)
 	writeTraceToFileFunc = writeToTraceFile
 	setCurrentRoutineToActive()
 
@@ -33,13 +33,5 @@ func InitTracing(writeToTraceFile func(r int, f bool) bool, init bool) {
 
 // DisableTracing disables the trace recording
 func DisableTracing() {
-	AdvocateTracingDisabled = true
-}
-
-// IsTracingEnabled returns whether tracing is enabled
-//
-// Returns:
-//   - true if enabled, false otherwise
-func IsTracingEnabled() bool {
-	return !AdvocateTracingDisabled
+	AdvocateTracingEnabled.Store(false)
 }

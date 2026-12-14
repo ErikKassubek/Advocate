@@ -1453,7 +1453,7 @@ func mallocgcSmallNoscan(size uintptr, typ *_type, needzero bool) (unsafe.Pointe
 		if t := (gcTrigger{kind: gcTriggerHeap}); t.test() {
 			// ADVOCATE-START
 			// This gc can cause the program to freeze during replay. We therefore disable it
-			if !replayEnabled {
+			if !advocateReplayEnabled.Load() {
 				gcStart(t)
 			}
 			// END-ADVOCATE

@@ -41,7 +41,7 @@ type AdvocateTraceOnce struct {
 //   - int: index of the operation in the trace
 //   - uint64: once id
 func AdvocateOnceReq(mem unsafe.Pointer, id uint64) (int, uint64) {
-	if AdvocateTracingDisabled {
+	if !AdvocateTracingEnabled.Load() {
 		return -1, id
 	}
 
@@ -72,7 +72,7 @@ func AdvocateOnceReq(mem unsafe.Pointer, id uint64) (int, uint64) {
 //   - index int: index of the operation in the trace
 //   - suc bool: true if the do on the once was called for the first time, false otherwise
 func AdvocateOnceCom(index int, suc bool) {
-	if AdvocateTracingDisabled {
+	if !AdvocateTracingEnabled.Load() {
 		return
 	}
 

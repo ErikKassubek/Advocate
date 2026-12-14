@@ -11,6 +11,8 @@
 
 package runtime
 
+import "internal/runtime/atomic"
+
 type Operation string // enum for operation
 
 const (
@@ -100,7 +102,7 @@ const (
 	none
 )
 
-var AdvocateTracingDisabled = true
+var AdvocateTracingEnabled atomic.Bool
 
 // var advocateTraceWritingDisabled = false
 
@@ -386,7 +388,7 @@ func IsActive(id int) (bool, bool) {
 // Returns:
 //   - bool: true if not started or written to file
 func AdvocateWriteTraceToFile() {
-	if AdvocateTracingDisabled {
+	if !AdvocateTracingEnabled.Load() {
 		return
 	}
 

@@ -137,7 +137,10 @@ func CreateOverview(ignoreDouble bool, traceID, fuzzing int) (int, error) {
 
 	var numberResults int
 	for _, result := range resultsMachine {
-		cleanResults(result)
+		err = cleanResults(result)
+		if err != nil {
+			log.Error(err)
+		}
 
 		f, err := os.ReadFile(result)
 		if err != nil {
@@ -525,7 +528,7 @@ func cleanResults(filePath string) error {
 	for _, line := range lines {
 		shouldRemove := false
 
-		for prefix := range buginfo.ResultTypesLeak {
+		for prefix := range buginfo.ResultTypesBlocking {
 			if strings.HasPrefix(line, string(prefix)) {
 				shouldRemove = true
 				break

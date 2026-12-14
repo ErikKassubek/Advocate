@@ -808,7 +808,7 @@ var panicnil = &godebugInc{name: "panicnil"}
 //go:linkname gopanic
 func gopanic(e any) {
 	// ADVOCATE-START
-	if IsTracingEnabled() || replayEnabled {
+	if AdvocateTracingEnabled.Load() || advocateReplayEnabled.Load() {
 		currentGoRoutineInfo().panicked()
 		AdvocateStop(e)
 	}

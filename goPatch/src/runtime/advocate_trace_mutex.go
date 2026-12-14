@@ -52,7 +52,7 @@ var lastRWOpLock mutex
 //   - index of the operation in the trace
 //   - index of the mutex
 func AdvocateMutexReq(mem unsafe.Pointer, id uint64, op Operation, isRWMutex bool) (int, uint64) {
-	if AdvocateTracingDisabled {
+	if !AdvocateTracingEnabled.Load() {
 		return -1, id
 	}
 
@@ -89,7 +89,7 @@ func AdvocateMutexReq(mem unsafe.Pointer, id uint64, op Operation, isRWMutex boo
 //   - index: index of the operation in the trace
 //   - suc: wether the lock was successfull for try, otherwise true
 func AdvocateMutexCom(index int, suc bool) {
-	if AdvocateTracingDisabled {
+	if !AdvocateTracingEnabled.Load() {
 		return
 	}
 

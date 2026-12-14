@@ -42,7 +42,7 @@ type Once struct {
 //
 //go:linkname AdvocateAllocOnce runtime.AdvocateAllocOnce
 func AdvocateAllocOnce(ptr unsafe.Pointer) {
-	if runtime.AdvocateTracingDisabled {
+	if !runtime.AdvocateTracingEnabled.Load() {
 		return
 	}
 	o := (*Once)(ptr)

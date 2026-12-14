@@ -135,9 +135,9 @@ func AdvocateStop(msg any) {
 	_, file, line, _ := Caller(skip)
 	advocateExitCodePos = file + posSep + intToString(line)
 
-	if IsAdvocateFuzzingEnabled() {
+	if advocateFuzzingEnabled.Load() {
 		FinishFuzzingFunc()
-	} else if IsTracingEnabled() {
+	} else if AdvocateTracingEnabled.Load() {
 		FinishTracingFunc()
 	}
 
@@ -170,9 +170,9 @@ func AdvocateStopFatal(reason uint32) {
 
 	SetExitCodeFromPanicMsgNoWriteBarrier(msg)
 
-	if IsAdvocateFuzzingEnabled() {
+	if advocateFuzzingEnabled.Load() {
 		FinishFuzzingFunc() // TODO: make fatal
-	} else if IsTracingEnabled() {
+	} else if AdvocateTracingEnabled.Load() {
 		FinishTracingFunc()
 	}
 

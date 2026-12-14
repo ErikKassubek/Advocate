@@ -69,13 +69,12 @@ func getBuildArg(replay bool, tracePath string,
 //   - replayTimeout int: replay for timeout
 //   - record bool: if both replay and record are set, the replay is rerecorded
 //   - fuzzing int: fuzzing run, if no fuzzing: -1, for initial run: 0
-//   - static bool: set true for static dummy
 //
 // Returns:
 //   - string: build parameters
 //   - error
 func buildArgsMain(fileName string, replay bool, replayNumber string,
-	record bool, fuzzing int, static bool) (string, error) {
+	record bool, fuzzing int) (string, error) {
 	if fileName == "" {
 		return "", errors.New("Please provide a file  name")
 	}

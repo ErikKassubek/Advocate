@@ -68,7 +68,7 @@ type WaitGroup struct {
 //
 //go:linkname AdvocateAllocWG runtime.AdvocateAllocWG
 func AdvocateAllocWG(ptr unsafe.Pointer) {
-	if runtime.AdvocateTracingDisabled {
+	if !runtime.AdvocateTracingEnabled.Load() {
 		return
 	}
 	w := (*WaitGroup)(ptr)

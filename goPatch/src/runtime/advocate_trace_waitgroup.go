@@ -49,7 +49,7 @@ type AdvocateTraceWaitGroup struct {
 // Returns:
 //   - index of the operation in the trace
 func AdvocateWaitGroupAdd(mem unsafe.Pointer, id uint64, delta int, val int32) (int, uint64) {
-	if AdvocateTracingDisabled {
+	if !AdvocateTracingEnabled.Load() {
 		return -1, id
 	}
 
@@ -93,7 +93,7 @@ func AdvocateWaitGroupAdd(mem unsafe.Pointer, id uint64, delta int, val int32) (
 //   - index of the operation in the trace
 //   - id of the wait group
 func AdvocateWaitGroupWaitReq(mem unsafe.Pointer, id uint64) (int, uint64) {
-	if AdvocateTracingDisabled {
+	if !AdvocateTracingEnabled.Load() {
 		return -1, id
 	}
 
@@ -125,7 +125,7 @@ func AdvocateWaitGroupWaitReq(mem unsafe.Pointer, id uint64) (int, uint64) {
 // Parameter:
 //   - index: index of the operation in the trace
 func AdvocateWaitGroupCom(index int) {
-	if AdvocateTracingDisabled {
+	if !AdvocateTracingEnabled.Load() {
 		return
 	}
 

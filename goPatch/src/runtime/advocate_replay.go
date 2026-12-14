@@ -13,9 +13,9 @@ package runtime
 
 // Enable the replay
 func EnableReplay() {
-	replayEnabled = true
+	advocateReplayEnabled.Store(true)
 }
 
 func DisableReplay() {
-	replayEnabled = false
+	advocateReplayEnabled.Store(false)
 }

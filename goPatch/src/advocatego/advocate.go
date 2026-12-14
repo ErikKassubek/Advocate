@@ -13,6 +13,7 @@ import "runtime"
 
 var FinishFunc func()
 var timeoutStarted = false
+var timeoutStartedTick = false
 
 func startTimeout(timeout int) {
 	if timeoutStarted || timeout < 0 {
@@ -21,4 +22,13 @@ func startTimeout(timeout int) {
 
 	timeoutStarted = true
 	runtime.SetTimeout(float64(timeout))
+}
+
+func startTimeoutOp() {
+	if timeoutStartedTick {
+		return
+	}
+
+	timeoutStartedTick = true
+	runtime.StartAdvocateTick()
 }
