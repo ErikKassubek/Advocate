@@ -6761,10 +6761,8 @@ func sysmon() {
 				if d := timeoutDeadline.Load(); d != 0 && d < next {
 					next = d
 				}
-				if advocateReplayEnabled.Load() {
-					if t := advocateTickNext.Load(); t != 0 && t < next {
-						next = t
-					}
+				if t := advocateTickNext.Load(); t != 0 && t < next {
+					next = t
 				}
 				// ADVOCATE-END
 				if next > now {
@@ -6804,15 +6802,12 @@ func sysmon() {
 			}
 		}
 
-		if advocateReplayEnabled.Load() {
-			if t := advocateTickNext.Load(); t != 0 {
-				if n := nanotime(); n >= t {
-					advocateTickNext.Store(n + advocateTickPeriod)
-					advocateTriggerTick()
-				}
+		if t := advocateTickNext.Load(); t != 0 {
+			if n := nanotime(); n >= t {
+				advocateTickNext.Store(n + advocateTickPeriod)
+				advocateTriggerTick()
 			}
 		}
-
 		// ADVOCATE-END
 
 		lock(&sched.sysmonlock)

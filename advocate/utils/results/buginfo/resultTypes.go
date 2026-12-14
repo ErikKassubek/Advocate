@@ -17,7 +17,7 @@ func (rt ResultType) IsLeak() bool {
 }
 
 func (rt ResultType) IsBlocking() bool {
-	return rt == ABlockingGlobal || rt == ADeadlockGlobal || rt == AMixedDeadlockGlobal || rt == ABlockingLocal || rt == ADeadlockLocal || rt == AMixedDeadlockLocal
+	return rt == ABlockingGlobal || rt == ACyclicDeadlockGlobal || rt == AMixedDeadlockGlobal || rt == ABlockingLocal || rt == ACyclicDeadlockLocal || rt == AMixedDeadlockLocal
 }
 
 func (rt ResultType) IsPos() bool {
@@ -42,7 +42,7 @@ func (rt ResultType) Args() (string, string) {
 		return "unlock", ""
 	case ABlockingGlobal, ABlockingLocal:
 		return "blocking", ""
-	case ADeadlockGlobal, ADeadlockLocal:
+	case ACyclicDeadlockGlobal, ACyclicDeadlockLocal:
 		return "blocking", "" // TODO: add holding
 	case AConcurrentRecv:
 		return "recv", "recv"

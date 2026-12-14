@@ -11,50 +11,58 @@
 
 package buginfo
 
+const (
+	actualCode    = "A"
+	staticCode    = "S"
+	potentialCode = "P"
+	leakCode      = "L"
+	executionCode = "R"
+)
+
 // possible values for ResultType
 const (
 	Empty ResultType = ""
 
 	// actual
-	ASendOnClosed           ResultType = "A11"
-	ACloseOnClosed          ResultType = "A12"
-	ACloseOnNilChannel      ResultType = "A13"
-	ANegWG                  ResultType = "A14"
-	AUnlockOfNotLockedMutex ResultType = "A15"
+	ASendOnClosed           ResultType = actualCode + "11"
+	ACloseOnClosed          ResultType = actualCode + "12"
+	ACloseOnNilChannel      ResultType = actualCode + "13"
+	ANegWG                  ResultType = actualCode + "14"
+	AUnlockOfNotLockedMutex ResultType = actualCode + "15"
 
-	ABlockingLocal      ResultType = "A21"
-	ADeadlockLocal      ResultType = "A22"
-	AMixedDeadlockLocal ResultType = "A23"
+	ABlockingLocal       ResultType = actualCode + "21"
+	ACyclicDeadlockLocal ResultType = actualCode + "22"
+	AMixedDeadlockLocal  ResultType = actualCode + "23"
 
-	ABlockingGlobal      ResultType = "A31"
-	ADeadlockGlobal      ResultType = "A32"
-	AMixedDeadlockGlobal ResultType = "A33"
+	ABlockingGlobal       ResultType = actualCode + "31"
+	ACyclicDeadlockGlobal ResultType = actualCode + "32"
+	AMixedDeadlockGlobal  ResultType = actualCode + "33"
 
-	AConcurrentRecv ResultType = "A41"
+	AConcurrentRecv ResultType = actualCode + "41"
 
 	// statoc
-	SBlocking ResultType = "S00"
+	SBlocking ResultType = staticCode + "00"
 
 	// possible
-	PSendOnClosed     ResultType = "P01"
-	PNegWG            ResultType = "P02"
-	PUnlockBeforeLock ResultType = "P03"
-	PCyclicDeadlock   ResultType = "P04"
-	PMixedDeadlock    ResultType = "P05"
+	PSendOnClosed     ResultType = potentialCode + "01"
+	PNegWG            ResultType = potentialCode + "02"
+	PUnlockBeforeLock ResultType = potentialCode + "03"
+	PCyclicDeadlock   ResultType = potentialCode + "04"
+	PMixedDeadlock    ResultType = potentialCode + "05"
 
 	// leaks
-	LUnknown   ResultType = "L00"
-	LChan      ResultType = "L01"
-	LNilChan   ResultType = "L02"
-	LSelect    ResultType = "L03"
-	LMutex     ResultType = "L04"
-	LWaitGroup ResultType = "L05"
-	LCond      ResultType = "L06"
+	LUnknown   ResultType = leakCode + "00"
+	LChan      ResultType = leakCode + "01"
+	LNilChan   ResultType = leakCode + "02"
+	LSelect    ResultType = leakCode + "03"
+	LMutex     ResultType = leakCode + "04"
+	LWaitGroup ResultType = leakCode + "05"
+	LCond      ResultType = leakCode + "06"
 
-	// recording
-	RUnknownPanic ResultType = "R01"
-	RTimeout      ResultType = "R02"
-	RReplayFail   ResultType = "R03"
+	// execution
+	RUnknownPanic ResultType = executionCode + "01"
+	RTimeout      ResultType = executionCode + "02"
+	RReplayFail   ResultType = executionCode + "03"
 
 	// not executed select
 	// SNotExecutedWithPartner = "S00"
@@ -67,12 +75,12 @@ var ResultTypes = map[ResultType]bool{
 	ANegWG:                  true,
 	AUnlockOfNotLockedMutex: true,
 
-	ABlockingLocal:       true,
-	ADeadlockLocal:       true,
-	AMixedDeadlockLocal:  true,
-	ABlockingGlobal:      true,
-	ADeadlockGlobal:      true,
-	AMixedDeadlockGlobal: true,
+	ABlockingLocal:        true,
+	ACyclicDeadlockLocal:  true,
+	AMixedDeadlockLocal:   true,
+	ABlockingGlobal:       true,
+	ACyclicDeadlockGlobal: true,
+	AMixedDeadlockGlobal:  true,
 
 	AConcurrentRecv: true,
 
@@ -104,10 +112,10 @@ var ResultTypesSorted = []ResultType{
 	AUnlockOfNotLockedMutex,
 
 	ABlockingGlobal,
-	ADeadlockGlobal,
+	ACyclicDeadlockGlobal,
 	AMixedDeadlockGlobal,
 	ABlockingLocal,
-	ADeadlockLocal,
+	ACyclicDeadlockLocal,
 	AMixedDeadlockLocal,
 
 	AConcurrentRecv,
@@ -140,10 +148,10 @@ var ResultTypesActual = map[ResultType]bool{
 	ANegWG:                  true,
 	AUnlockOfNotLockedMutex: true,
 	ABlockingGlobal:         true,
-	ADeadlockGlobal:         true,
+	ACyclicDeadlockGlobal:   true,
 	AMixedDeadlockGlobal:    true,
 	ABlockingLocal:          true,
-	ADeadlockLocal:          true,
+	ACyclicDeadlockLocal:    true,
 	AMixedDeadlockLocal:     true,
 	AConcurrentRecv:         true,
 	SBlocking:               true,
@@ -180,17 +188,17 @@ var ResultTypesPanic = map[ResultType]bool{
 	AUnlockOfNotLockedMutex: true,
 	ANegWG:                  true,
 	ABlockingGlobal:         true,
-	ADeadlockGlobal:         true,
+	ACyclicDeadlockGlobal:   true,
 	AMixedDeadlockGlobal:    true,
 }
 
 var ResultTypesBlocking = map[ResultType]bool{
-	ABlockingGlobal:      true,
-	ADeadlockGlobal:      true,
-	AMixedDeadlockGlobal: true,
-	ABlockingLocal:       true,
-	ADeadlockLocal:       true,
-	AMixedDeadlockLocal:  true,
+	ABlockingGlobal:       true,
+	ACyclicDeadlockGlobal: true,
+	AMixedDeadlockGlobal:  true,
+	ABlockingLocal:        true,
+	ACyclicDeadlockLocal:  true,
+	AMixedDeadlockLocal:   true,
 
 	LUnknown:   true,
 	LChan:      true,
@@ -331,7 +339,7 @@ var BugInformation = map[ResultType]ResultTypeInfo{
 		"During the execution, a blocking bug was detected.\n" +
 			"This means, there is a routine that is blocked, and there is not possibility of it being unblocked in the future\n" +
 			"The Blocking was global and lead to a panic."},
-	ADeadlockGlobal: {
+	ACyclicDeadlockGlobal: {
 		Bug, Actual,
 		"Actual Global Resource Deadlock",
 		"During the execution, a deadlock was detected.\n" +
@@ -350,7 +358,7 @@ var BugInformation = map[ResultType]ResultTypeInfo{
 		"During the execution, a blocking bug was detected.\n" +
 			"This means, there is a routine that is blocked, and there is not possibility of it being unblocked in the future\n" +
 			"The Blocking was local and did not lead to a panic."},
-	ADeadlockLocal: {
+	ACyclicDeadlockLocal: {
 		Bug, Actual,
 		"Actual Local Resource Deadlock (Permanent Leak)",
 		"During the execution, a deadlock was detected.\n" +

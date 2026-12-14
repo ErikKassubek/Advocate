@@ -160,7 +160,7 @@ func CreateOverview(ignoreDouble bool, traceID, fuzzing int) (int, error) {
 				id += elem[len(elem)-1] + "_" + strconv.Itoa(index)
 			}
 
-			bugType, bugObj, falsePositive, err := readAnalysisResults(result, index, progInfo[file])
+			bugType, bugObj, falsePositive, err := readAnalysisResults(result, index)
 			if err != nil {
 				log.Error("Could not read analysis result: ", err.Error())
 				continue
@@ -207,14 +207,13 @@ func CreateOverview(ignoreDouble bool, traceID, fuzzing int) (int, error) {
 //   - path string: path to the result file
 //   - index int: index of the relevant bug in the file
 //   - fileWithHeader string: file that contains the header for the recording
-//   - headerLine int: line number of the first line of the header
 //
 // Returns:
 //   - buginfo.ResultType: bug type
 //   - map[int][]string: bug elements
 //   - bool: true if false positive
 //   - error
-func readAnalysisResults(path string, index int, fileWithHeader string) (buginfo.ResultType, map[int][]bugObj, bool, error) {
+func readAnalysisResults(path string, index int) (buginfo.ResultType, map[int][]bugObj, bool, error) {
 	file, err := os.ReadFile(path)
 	if err != nil {
 		return "", nil, false, err
@@ -488,6 +487,7 @@ func writeFile(path string, index string, description map[bugKeys]string,
 
 // If a panic was found, all leaks are most likely false.
 // In this case, remove them
+// Additionally, remove possible if corresponding actual was found
 func cleanResults(filePath string) error {
 	file, err := os.Open(filePath)
 	if err != nil {
@@ -497,6 +497,9 @@ func cleanResults(filePath string) error {
 
 	var lines []string
 	hasPanic := false
+
+	// Location keys of all lines starting with "A".
+	actualLocations := make(map[string]bool)
 
 	scanner := bufio.NewScanner(file)
 
@@ -511,27 +514,37 @@ func cleanResults(filePath string) error {
 				break
 			}
 		}
+
+		// Remember the locations of "A" lines.
+		if strings.HasPrefix(line, "A") {
+			if key := locationKey(line); key != "" {
+				actualLocations[key] = true
+			}
+		}
 	}
 
 	if err := scanner.Err(); err != nil {
 		return err
 	}
 
-	// If no panic prefix is found, leave the file unchanged.
-	if !hasPanic {
-		return nil
-	}
-
-	// Filter out lines starting with leak prefixes.
 	var filteredLines []string
 
 	for _, line := range lines {
+		// Remove "P" lines that have an "A" line with the same locations.
+		// A line without locations has the key "", which is never stored.
+		if strings.HasPrefix(line, "P") && actualLocations[locationKey(line)] {
+			continue
+		}
+
+		// If a panic prefix was found, remove lines starting with leak prefixes.
 		shouldRemove := false
 
-		for prefix := range buginfo.ResultTypesBlocking {
-			if strings.HasPrefix(line, string(prefix)) {
-				shouldRemove = true
-				break
+		if hasPanic {
+			for prefix := range buginfo.ResultTypesBlocking {
+				if strings.HasPrefix(line, string(prefix)) {
+					shouldRemove = true
+					break
+				}
 			}
 		}
 
@@ -540,6 +553,32 @@ func cleanResults(filePath string) error {
 		}
 	}
 
+	// If nothing was removed, leave the file unchanged.
+	if len(filteredLines) == len(lines) {
+		return nil
+	}
+
 	// Rewrite the file with the filtered content.
 	return os.WriteFile(filePath, []byte(strings.Join(filteredLines, "\n")+"\n"), 0644)
+}
+
+// locationKey returns a canonical representation of all positions in a line.
+// It returns "" if the line contains no location.
+func locationKey(line string) string {
+	var positions []string
+
+	for _, field := range strings.Split(line, ",") {
+		if !strings.HasPrefix(field, "T#") {
+			continue
+		}
+
+		parts := strings.Split(field, "#")
+		n := len(parts)
+		positions = append(positions, parts[n-2]+"#"+parts[n-1])
+	}
+
+	// Sort so that the order of the locations does not matter.
+	slices.Sort(positions)
+
+	return strings.Join(positions, ",")
 }

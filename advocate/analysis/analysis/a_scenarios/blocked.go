@@ -296,9 +296,9 @@ func reportDeadlock(routs map[int]struct{}) {
 	case hasChannel && hasMutex:
 		t = buginfo.AMixedDeadlockLocal
 	case pan:
-		t = buginfo.ADeadlockGlobal
+		t = buginfo.ACyclicDeadlockGlobal
 	default:
-		t = buginfo.ADeadlockLocal
+		t = buginfo.ACyclicDeadlockLocal
 	}
 
 	if len(obj) != 0 {

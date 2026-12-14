@@ -48,7 +48,7 @@ func RewriteTrace(bug bugs.Bug, rewrittenBugs map[buginfo.ResultType][]string) (
 		err = errors.New("Actual unlock of not locked mutex. Therefore no rewrite is needed")
 	case buginfo.ABlockingLocal, buginfo.ABlockingGlobal:
 		err = errors.New("Actual blocking routine. Therefore no rewrite is needed")
-	case buginfo.ADeadlockLocal, buginfo.ADeadlockGlobal:
+	case buginfo.ACyclicDeadlockLocal, buginfo.ACyclicDeadlockGlobal:
 		err = errors.New("Actual deadlock. Therefore no rewrite is needed")
 	case buginfo.AMixedDeadlockLocal, buginfo.AMixedDeadlockGlobal:
 		err = errors.New("Actual deadlock. Therefore no rewrite is needed")
