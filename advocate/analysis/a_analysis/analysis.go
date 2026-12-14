@@ -55,7 +55,8 @@ func RunAnalysis(fuzzing bool) {
 		return
 	}
 
-	a_scenarios.RunAnalysisOnExitCodes(flags.OnlyAPanicAndLeak)
+	// a_scenarios.RunAnalysisOnExitCodes(flags.OnlyAPanicAndLeak)
+	a_scenarios.RunAnalysisOnExitCodes(true)
 
 	if GuiCanceled {
 		return

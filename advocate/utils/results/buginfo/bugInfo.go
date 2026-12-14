@@ -1,6 +1,6 @@
 // Copyright (c) 2025 Erik Kassubek
 //
-// File: bugInfo.go
+// File: bugInformation.go
 // Brief: Bug info constants
 //
 // Author: Erik Kassubek
@@ -114,6 +114,14 @@ var ResultTypesRecording = []ResultType{
 	RUnknownPanic,
 	RTimeout,
 	RReplayFail,
+}
+
+var ResultTypesPanic = []ResultType{
+	RUnknownPanic,
+	ASendOnClosed,
+	ACloseOnClosed,
+	AUnlockOfNotLockedMutex,
+	ANegWG,
 }
 
 func ResultTypeFromString(code string) ResultType {

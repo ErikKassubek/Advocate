@@ -14,6 +14,7 @@ import (
 	"advocate/utils/log"
 	"advocate/utils/paths"
 	"advocate/utils/results/buginfo"
+	"bufio"
 	"errors"
 	"fmt"
 	"os"
@@ -113,6 +114,7 @@ func writeBug(bugType buginfo.ResultType, obj map[int][]bugObj) bool {
 //   - int: number of results
 //   - error: if an error occurred
 func CreateOverview(ignoreDouble bool, traceID, fuzzing int) (int, error) {
+
 	// get the code info (main file, test name, commands)
 
 	// remove possible partner information if not searched for
@@ -135,6 +137,8 @@ func CreateOverview(ignoreDouble bool, traceID, fuzzing int) (int, error) {
 
 	var numberResults int
 	for _, result := range resultsMachine {
+		cleanResults(result)
+
 		f, err := os.ReadFile(result)
 		if err != nil {
 			log.Error(err)
@@ -472,4 +476,62 @@ func writeFile(path string, index string, description map[bugKeys]string,
 	_, err = file.WriteString(res)
 	return err
 
+}
+
+// If a panic was found, all leaks are most likely false.
+// In this case, remove them
+func cleanResults(filePath string) error {
+	file, err := os.Open(filePath)
+	if err != nil {
+		return err
+	}
+	defer file.Close()
+
+	var lines []string
+	hasPanic := false
+
+	scanner := bufio.NewScanner(file)
+
+	for scanner.Scan() {
+		line := scanner.Text()
+		lines = append(lines, line)
+
+		// Check whether the line starts with a panic prefix.
+		for _, prefix := range buginfo.ResultTypesPanic {
+			if strings.HasPrefix(line, string(prefix)) {
+				hasPanic = true
+				break
+			}
+		}
+	}
+
+	if err := scanner.Err(); err != nil {
+		return err
+	}
+
+	// If no panic prefix is found, leave the file unchanged.
+	if !hasPanic {
+		return nil
+	}
+
+	// Filter out lines starting with leak prefixes.
+	var filteredLines []string
+
+	for _, line := range lines {
+		shouldRemove := false
+
+		for _, prefix := range buginfo.ResultTypesLeak {
+			if strings.HasPrefix(line, string(prefix)) {
+				shouldRemove = true
+				break
+			}
+		}
+
+		if !shouldRemove {
+			filteredLines = append(filteredLines, line)
+		}
+	}
+
+	// Rewrite the file with the filtered content.
+	return os.WriteFile(filePath, []byte(strings.Join(filteredLines, "\n")+"\n"), 0644)
 }

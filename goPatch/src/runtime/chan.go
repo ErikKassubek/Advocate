@@ -291,9 +291,12 @@ func chansend(c *hchan, ep unsafe.Pointer, block bool, callerpc uintptr, ignored
 	if c.closed != 0 {
 		// ADVOCATE-START
 		if !ignored && !c.advocateIgnore {
+			println("SEND ON CLOSED 1")
 			AdvocateChanPostCausedByClose(advocateIndex)
 		}
 		// ADVOCATE-END
+
+		println("SEND ON CLOSED 2")
 
 		unlock(&c.lock)
 		panic(plainError("send on closed channel"))

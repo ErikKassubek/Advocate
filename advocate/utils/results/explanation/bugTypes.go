@@ -40,7 +40,7 @@ type ResultTypeInfo struct {
 	Explanation string
 }
 
-var bugInfo = map[buginfo.ResultType]ResultTypeInfo{
+var bugInformation = map[buginfo.ResultType]ResultTypeInfo{
 	buginfo.RUnknownPanic: {Bug, Runtime, "Unknown Panic", "During the execution of the program, a unknown panic occurred"},
 	buginfo.RTimeout:      {Diagnostic, Runtime, "Timeout", "The execution of the program timed out"},
 	buginfo.RReplayFail:   {Diagnostic, Runtime, "Replay Failed", "The replay was not able to execute the full constraint.\nAt the end of the execution, the replay mechanism was still holding back elements."},
@@ -320,7 +320,7 @@ func GetCodeFromDescription(description string) buginfo.ResultType {
 //   - map[bugKeys]string: bug type descriptions
 func getBugTypeDescription(bt buginfo.ResultType) map[bugKeys]string {
 	args1, args2 := bt.Args()
-	info := bugInfo[bt]
+	info := bugInformation[bt]
 	return map[bugKeys]string{
 		crit:        string(info.Crit),
 		name:        info.Name,
@@ -352,7 +352,7 @@ func buildBugCodes() {
 		return
 	}
 
-	for key, desc := range bugInfo {
+	for key, desc := range bugInformation {
 		bugCodes[desc.Explanation] = key
 	}
 }
