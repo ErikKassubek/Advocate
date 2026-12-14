@@ -18,7 +18,6 @@ import (
 	"advocate/utils/results/buginfo"
 	"advocate/utils/results/results"
 	"advocate/utils/types"
-	"fmt"
 	"strings"
 )
 
@@ -76,8 +75,8 @@ func Blocked() error {
 		delete(b, rout)
 	}
 
-	reportBlocking(cyclic, buginfo.ADeadlock)
-	reportBlocking(b, buginfo.ABlocking)
+	reportDeadlock(cyclic)
+	reportBlocking(b)
 
 	blockedInL := make([]int, 0)
 	nonBlockedInL := make([]int, 0)
@@ -146,6 +145,18 @@ func checkSelectDefaultOrTImer(tr *trace.Trace, b map[int]struct{}) []int {
 	return del
 }
 
+func hasCommonResource(r1, r2 []*trace.Resource) bool {
+	for _, res1 := range r1 {
+		for _, res2 := range r2 {
+			if res1.Id() == res2.Id() {
+				return true
+			}
+		}
+	}
+
+	return false
+}
+
 // check for cyclic dependencies
 func checkCyclic(b map[int]struct{}, resources map[int][]*trace.Resource) map[int]struct{} {
 	graph := map[int][]int{}
@@ -153,7 +164,7 @@ func checkCyclic(b map[int]struct{}, resources map[int][]*trace.Resource) map[in
 
 	for rID := range b {
 		for rID2 := range b {
-			if types.HasCommonElement(resources[rID], resources[rID2]) {
+			if hasCommonResource(resources[rID], resources[rID2]) {
 				graph[rID] = append(graph[rID], rID2)
 				if rID == rID2 {
 					selfLoop[rID] = true
@@ -162,12 +173,21 @@ func checkCyclic(b map[int]struct{}, resources map[int][]*trace.Resource) map[in
 		}
 	}
 
-	for key, obj := range graph {
-		res := fmt.Sprintf("%d -> ", key)
-		for _, o := range obj {
-			res += fmt.Sprintf("%d ", o)
-		}
-	}
+	// for key, obj := range resources {
+	// 	res := fmt.Sprintf("%d -> ", key)
+	// 	for _, o := range obj {
+	// 		res += fmt.Sprintf("%d ", o.Id())
+	// 	}
+	// 	log.Important(res)
+	// }
+
+	// for key, obj := range graph {
+	// 	res := fmt.Sprintf("%d -> ", key)
+	// 	for _, o := range obj {
+	// 		res += fmt.Sprintf("%d ", o)
+	// 	}
+	// 	log.Important(res)
+	// }
 
 	// Tarjan SCC
 	index := 0
@@ -238,7 +258,46 @@ func checkCyclic(b map[int]struct{}, resources map[int][]*trace.Resource) map[in
 	return result
 }
 
-func reportBlocking(routs map[int]struct{}, rt buginfo.ResultType) {
+func reportDeadlock(routs map[int]struct{}) {
+	obj := make([]results.ResultElem, 0)
+	tr := &a_base.MainTrace
+
+	hasMutex := true
+	hasChannel := false
+
+	for r := range routs {
+		elem := tr.GetLastElemInRout(r)
+
+		objRes := results.TraceElementResult{
+			RoutineID:  r,
+			ResourceID: elem.ResourceID(),
+			TRequest:   elem.T(trace.Request),
+			ObjType:    elem.Type(true),
+			File:       elem.File(),
+			Line:       elem.Line(),
+		}
+
+		switch elem.Type(false) {
+		case trace.Channel:
+			hasChannel = true
+		case trace.Mutex:
+			hasMutex = true
+		}
+
+		obj = append(obj, objRes)
+	}
+
+	t := buginfo.ADeadlock
+	if hasChannel && hasMutex {
+		t = buginfo.AMixedDeadlock
+	}
+
+	if len(obj) != 0 {
+		results.Result(results.CRITICAL, t, obj, nil)
+	}
+}
+
+func reportBlocking(routs map[int]struct{}) {
 	obj := make([]results.ResultElem, 0)
 	tr := &a_base.MainTrace
 
@@ -247,8 +306,8 @@ func reportBlocking(routs map[int]struct{}, rt buginfo.ResultType) {
 
 		objRes := results.TraceElementResult{
 			RoutineID:  r,
-			ResourceID: -1,
-			TRequest:   -1,
+			ResourceID: elem.ResourceID(),
+			TRequest:   elem.T(trace.Request),
 			ObjType:    elem.Type(true),
 			File:       elem.File(),
 			Line:       elem.Line(),
@@ -258,7 +317,7 @@ func reportBlocking(routs map[int]struct{}, rt buginfo.ResultType) {
 	}
 
 	if len(obj) != 0 {
-		results.Result(results.CRITICAL, rt, obj, nil)
+		results.Result(results.CRITICAL, buginfo.ABlocking, obj, nil)
 	}
 }
 
