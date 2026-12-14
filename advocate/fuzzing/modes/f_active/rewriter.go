@@ -46,12 +46,16 @@ func RewriteTrace(bug bugs.Bug, rewrittenBugs map[buginfo.ResultType][]string) (
 		err = errors.New("Actual negative Wait Group. Therefore no rewrite is needed")
 	case buginfo.AUnlockOfNotLockedMutex:
 		err = errors.New("Actual unlock of not locked mutex. Therefore no rewrite is needed")
-	case buginfo.ABlocking:
+	case buginfo.ABlockingLocal, buginfo.ABlockingGlobal:
 		err = errors.New("Actual blocking routine. Therefore no rewrite is needed")
-	case buginfo.ADeadlock:
+	case buginfo.ADeadlockLocal, buginfo.ADeadlockGlobal:
+		err = errors.New("Actual deadlock. Therefore no rewrite is needed")
+	case buginfo.AMixedDeadlockLocal, buginfo.AMixedDeadlockGlobal:
 		err = errors.New("Actual deadlock. Therefore no rewrite is needed")
 	case buginfo.AConcurrentRecv:
 		err = errors.New("Rewriting trace for concurrent receive is not possible")
+
+	// Potential
 	case buginfo.PSendOnClosed:
 		code = buginfo.ExitCodeSendClose
 		constr, err = rewriteClosedChannel(bug)

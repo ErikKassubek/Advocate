@@ -150,7 +150,7 @@ func Result(level resultLevel, resType buginfo.ResultType, arg1 []ResultElem, ar
 
 	foundBug = true
 
-	if resType == buginfo.ABlocking {
+	if resType == buginfo.ABlockingGlobal || resType == buginfo.ABlockingLocal {
 		for _, a := range arg1 {
 			file := a.getFile()
 			if _, ok := blockedGC[file]; !ok {
@@ -172,7 +172,7 @@ func Result(level resultLevel, resType buginfo.ResultType, arg1 []ResultElem, ar
 		}
 	}
 
-	resultReadable := buginfo.ResultTypeMap[resType] + ":" + falsePos + ":\n\t" + argType1 + ": "
+	resultReadable := buginfo.BugInformation[resType].Name + ":" + falsePos + ":\n\t" + argType1 + ": "
 	resultMachine := string(resType) + "," + falsePos + ","
 	resultMachineShort := string(resType)
 
@@ -272,7 +272,7 @@ func filterInvalidResults(resType buginfo.ResultType, arg1 []ResultElem) bool {
 		return true
 	}
 
-	if resType == buginfo.ABlocking && len(arg1) == 1 && strings.HasSuffix(arg1[0].getFile(), paths.Join(true, false, "src", "testing", "testing.go")) {
+	if resType == buginfo.ABlockingLocal && len(arg1) == 1 && strings.HasSuffix(arg1[0].getFile(), paths.Join(true, false, "src", "testing", "testing.go")) {
 		return true
 	}
 
@@ -328,18 +328,7 @@ func CreateResultFiles(noPrint bool) (int, error) {
 			counter++
 		}
 
-		containsPanic := false
 		for _, result := range resultCriticalMachine {
-			if strings.HasPrefix(result, string(buginfo.ASendOnClosed)) || strings.HasPrefix(result, string(buginfo.ACloseOnClosed)) {
-				containsPanic = true
-				break
-			}
-		}
-
-		for _, result := range resultCriticalMachine {
-			if containsPanic && (strings.HasPrefix(result, string(buginfo.ABlocking)) || strings.HasPrefix(result, string(buginfo.ADeadlock))) {
-				continue
-			}
 			resMachine += result
 		}
 	}

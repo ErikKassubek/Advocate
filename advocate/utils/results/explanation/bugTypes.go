@@ -14,193 +14,6 @@ import (
 	"advocate/utils/types"
 )
 
-type BugCrit string
-
-const (
-	Bug            BugCrit = "Bug"
-	Leak           BugCrit = "Leak"
-	Diagnostic     BugCrit = "Diagnostic"
-	Replay         BugCrit = "Replay"
-	UnknownBugCrit BugCrit = "Unknown"
-)
-
-type BugClass string
-
-const (
-	Actual          BugClass = "Actual"
-	Potential       BugClass = "Potential"
-	Runtime         BugClass = "Runtime"
-	UnknownBugClass BugClass = "Unknown"
-)
-
-type ResultTypeInfo struct {
-	Crit        BugCrit
-	Class       BugClass
-	Name        string
-	Explanation string
-}
-
-var bugInformation = map[buginfo.ResultType]ResultTypeInfo{
-	buginfo.RUnknownPanic: {Bug, Runtime, "Unknown Panic", "During the execution of the program, a unknown panic occurred"},
-	buginfo.RTimeout:      {Diagnostic, Runtime, "Timeout", "The execution of the program timed out"},
-	buginfo.RReplayFail:   {Diagnostic, Runtime, "Replay Failed", "The replay was not able to execute the full constraint.\nAt the end of the execution, the replay mechanism was still holding back elements."},
-
-	buginfo.ASendOnClosed: {
-		Bug, Actual,
-		"Actual Send on Closed Channel",
-		"During the execution of the program, a send on a closed channel occurred.\n" +
-			"The occurrence of a send on closed leads to a panic."},
-	buginfo.ACloseOnClosed: {
-		Bug, Actual,
-		"Actual Close on Closed Channel",
-		"During the execution of the program, a close on a close channel occurred.\n" +
-			"The occurrence of a close on a closed channel lead to a panic."},
-	buginfo.ACloseOnNilChannel: {
-		Bug, Actual,
-		"Actual Close on Nil Channel",
-		"During the execution of the program, a close on a nil channel occurred.\n" +
-			"The occurrence of a close on a nil channel lead to a panic."},
-	buginfo.ANegWG: {
-		Bug, Actual,
-		"Actual Negative Wait Group",
-		"During the execution, a negative wait group counter occurred.\n" +
-			"The occurrence of a negative wait group counter lead to a panic."},
-	buginfo.AUnlockOfNotLockedMutex: {
-		Bug, Actual,
-		"Actual Unlock of Not Locked Mutex",
-		"During the execution, a not locked mutex was unlocked.\n" +
-			"The occurrence of this lead to a panic."},
-	buginfo.ABlocking: {
-		Bug, Actual,
-		"Actual Non-Cyclic Blocking Bug",
-		"During the execution, a blocking bug was detected.\n" +
-			"This means, there is a routine that is blocked, and there is not possibility of it being unblocked in the future"},
-	buginfo.ADeadlock: {
-		Bug, Actual,
-		"Actual Deadlock",
-		"During the execution, a deadlock was detected.\n" +
-			"This means, there is are routine that are (cyclical) blocked, and there is not possibility of it being unblocked in the future"},
-	buginfo.AConcurrentRecv: {
-		Diagnostic, Actual,
-		"Actual Concurrent Receive",
-		"During the execution of the program, a channel waited to receive at multiple positions at the same time.\n" +
-			"In this case, the actual receiver of a send message is chosen randomly.\n" +
-			"This can lead to nondeterministic behavior."},
-	buginfo.AMixedDeadlock: {
-		Bug, Actual,
-		"Actual Mixed Deadlock",
-		"During the execution, a mixed deadlock was detected.\n" +
-			"This means, there is are routine that are (cyclical) blocked on a combination of different primitives, and there is not possibility of it being unblocked in the future"},
-	buginfo.SBlocking: {
-		Bug, Actual,
-		"Actual Blocking Bug (static)",
-		"During the execution, a blocking bug was detected.\n" +
-			"This means, there is a routine that is blocked, and there is not possibility of it being unblocked in the future.\n" +
-			"The bug was detected based on static analysis."},
-
-	buginfo.PSendOnClosed: {
-		Bug, Potential,
-		"Potential Send on Closed Channel",
-		"The analyzer detected a possible send on a closed channel.\n" +
-			"Although the send on a closed channel did not occur during the recording, " +
-			"it is possible that it will occur, based on the happens before relation.\n" +
-			"Such a send on a closed channel leads to a panic.",
-	},
-	buginfo.PNegWG: {
-		Bug, Potential,
-		"Potential Negative WaitGroup Counter",
-		"The analyzer detected a possible negative WaitGroup counter.\n" +
-			"Although the negative counter did not occur during the recording, " +
-			"it is possible that it will occur, based on the happens before relation.\n" +
-			"A negative counter will lead to a panic.",
-	},
-	buginfo.PUnlockBeforeLock: {
-		Bug, Potential,
-		"Potential Unlock of Not Locked Mutex",
-		"The analyzer detected a possible unlock on a not locked mutex.\n" +
-			"Although the unlock of a not locked mutex did not occur during the recording, " +
-			"it is possible that it will occur, based on the happens before relation.\n" +
-			"A unlock of a not locked mutex will result in a panic.",
-	},
-	buginfo.PCyclicDeadlock: {
-		Bug, Potential,
-		"Potential Cyclic Deadlock",
-		"The analysis detected a possible cyclic deadlock.\n" +
-			"If this deadlock contains or influences the run of the main routine, this can " +
-			"result in the program getting stuck. Otherwise it can lead to an unnecessary use of " +
-			"resources.",
-	},
-	buginfo.PMixedDeadlock: {
-		Bug, Potential,
-		"Potential Mixed Deadlock",
-		"The analysis detected a Possible Mixed Deadlock.\n" +
-			"A mixed deadlock is a situation, where two routines are blocked on each other, " +
-			"because they are waiting to send or receive on a channel, while holding locks " +
-			"that the other routine needs to proceed.\n" +
-			"This can lead to the program getting stuck, if one of the routines is the main routine. " +
-			"Otherwise it can lead to an unnecessary use of resources.",
-	},
-
-	buginfo.LUnknown: {
-		Leak, Actual,
-		"Leak on unknown object",
-		"The analyzer detected a leak.\n" +
-			"This means that the routine was terminated because of a panic in another routine " +
-			"or because the main routine terminated while this routine was still running.\n" +
-			"A Leak could potentially resolve itself, if the program would run longer.\n" +
-			"This can be a desired behavior, but it can also be a signal for a not otherwise detected block.",
-	},
-	buginfo.LChan: {
-		Leak, Actual,
-		"Leak on Channel",
-		"The analyzer detected a Leak on a channel.\n" +
-			"A Leak on a channel is a situation, where a channel is " +
-			"still blocking at the end of the program.\n" +
-			"A Leak could potentially resolve itself, if the program would run longer.\n",
-	},
-	buginfo.LNilChan: {
-		Leak, Actual,
-		"Leak on Nil Channel",
-		"The analyzer detected a leak on a nil channel.\n" +
-			"A leak on a nil channel is a situation, where a nil channel is still blocking at the end of the program.\n" +
-			"A nil channel is a channel, which was never initialized or set to nil." +
-			"An operation on a nil channel will block indefinitely.",
-	},
-	buginfo.LSelect: {
-		Leak, Actual,
-		"Leak on Select",
-		"The analyzer detected a Leak on a select with a possible partner.\n" +
-			"A Leak on a select is a situation, where a select is still blocking at the end of the program.\n" +
-			"A Leak could potentially resolve itself, if the program would run longer.\n" +
-			"The partner is a corresponding send or receive operation, which communicated with another operation, " +
-			"but could communicated with the stuck operation instead, resolving the leak.",
-	},
-	buginfo.LMutex: {
-		Leak, Actual,
-		"Leak on Sync.Mutex",
-		"The analyzer detected a leak on a sync.Mutex.\n" +
-			"A leak on a sync.Mutex is a situation, where a sync.Mutex lock operations is still blocking at the end of the program.\n" +
-			"A Leak could potentially resolve itself, if the program would run longer.\n" +
-			"A sync.Mutex lock operation is a operation, which is blocking, because the lock is already acquired.",
-	},
-	buginfo.LWaitGroup: {
-		Leak, Actual,
-		"Leak on Sync.WaitGroup",
-		"The analyzer detected a leak on a sync.WaitGroup.\n" +
-			"A leak on a sync.WaitGroup is a situation, where a sync.WaitGroup is still blocking at the end of the program.\n" +
-			"A Leak could potentially resolve itself, if the program would run longer.\n" +
-			"A sync.WaitGroup wait is blocking, because the counter is not zero.",
-	},
-	buginfo.LCond: {
-		Leak, Actual,
-		"Leak on Sync.Cond",
-		"The analyzer detected a leak on a sync.Cond.\n" +
-			"A leak on a sync.Cond is a situation, where a sync.Cond wait is still blocking at the end of the program.\n" +
-			"A Leak could potentially resolve itself, if the program would run longer.\n" +
-			"A sync.Cond wait is blocking, because the condition is not met.",
-	},
-}
-
 var bugCodes = make(map[string]buginfo.ResultType) // inverse of bugNames, initialized in init
 
 var exitCodeExplanation = map[string]string{
@@ -320,7 +133,7 @@ func GetCodeFromDescription(description string) buginfo.ResultType {
 //   - map[bugKeys]string: bug type descriptions
 func getBugTypeDescription(bt buginfo.ResultType) map[bugKeys]string {
 	args1, args2 := bt.Args()
-	info := bugInformation[bt]
+	info := buginfo.BugInformation[bt]
 	return map[bugKeys]string{
 		crit:        string(info.Crit),
 		name:        info.Name,
@@ -352,7 +165,7 @@ func buildBugCodes() {
 		return
 	}
 
-	for key, desc := range bugInformation {
+	for key, desc := range buginfo.BugInformation {
 		bugCodes[desc.Explanation] = key
 	}
 }

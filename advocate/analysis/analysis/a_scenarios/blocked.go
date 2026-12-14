@@ -97,7 +97,7 @@ func Blocked() error {
 	if flags.Static {
 		var err error
 		if !s_blocking.StaticBuild() {
-			log.Debug2("Run Static")
+			log.Debug("Run Static")
 			err = s_blocking.BuildStaticBlockingAnalysis()
 		}
 
@@ -287,9 +287,18 @@ func reportDeadlock(routs map[int]struct{}) {
 		obj = append(obj, objRes)
 	}
 
-	t := buginfo.ADeadlock
-	if hasChannel && hasMutex {
-		t = buginfo.AMixedDeadlock
+	var t buginfo.ResultType
+	pan := (a_base.ExitCode == buginfo.ExitCodeDeadlock)
+
+	switch {
+	case hasChannel && hasMutex && pan:
+		t = buginfo.AMixedDeadlockGlobal
+	case hasChannel && hasMutex:
+		t = buginfo.AMixedDeadlockLocal
+	case pan:
+		t = buginfo.ADeadlockGlobal
+	default:
+		t = buginfo.ADeadlockLocal
 	}
 
 	if len(obj) != 0 {
@@ -316,8 +325,13 @@ func reportBlocking(routs map[int]struct{}) {
 		obj = append(obj, objRes)
 	}
 
+	t := buginfo.ABlockingLocal
+	if a_base.ExitCode == buginfo.ExitCodeDeadlock {
+		t = buginfo.ABlockingGlobal
+	}
+
 	if len(obj) != 0 {
-		results.Result(results.CRITICAL, buginfo.ABlocking, obj, nil)
+		results.Result(results.CRITICAL, t, obj, nil)
 	}
 }
 

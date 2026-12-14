@@ -12,12 +12,10 @@ package toolchain
 
 import (
 	"advocate/utils/paths"
-	"advocate/utils/results/buginfo"
 	"bufio"
 	"io"
 	"os"
 	"path/filepath"
-	"strconv"
 	"strings"
 )
 
@@ -82,42 +80,6 @@ func checkForTimeout(output string) bool {
 
 	if strings.Contains(string(content), "panic: test timed out after") {
 		return true
-	}
-
-	return false
-}
-
-// readReplayResult reads the results and returns whether the replay was successful
-//
-// Parameter:
-//   - output string: path to the output file
-//
-// Returns:
-//   - bool: true if the bug was confirmed, false if the replay failed
-func wasReplaySuc(output string) bool {
-	outFile, err := os.Open(output)
-	if err != nil {
-		return false
-	}
-	defer outFile.Close()
-
-	content, err := io.ReadAll(outFile)
-	if err != nil {
-		return false
-	}
-
-	pref := "Exit Replay with code  "
-	lines := strings.Split(string(content), "\n")
-	for _, line := range lines {
-		if strings.HasPrefix(line, pref) {
-			line = strings.TrimPrefix(line, pref)
-			exitCode, err := strconv.Atoi(strings.Split(line, " ")[0])
-			if err != nil {
-				return false
-			}
-
-			return exitCode >= buginfo.MinExitCodeSuc
-		}
 	}
 
 	return false

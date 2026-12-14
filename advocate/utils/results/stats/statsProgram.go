@@ -104,7 +104,7 @@ func CreateStatsTotal(pathFolder string) error {
 	headers := "NrFiles,NrLines,NrNonEmptyLines,NrTests,NrRuns"
 
 	for _, mode := range []statsType{detected, replayWritten, replaySuccessful, unexpectedPanic} {
-		for _, code := range buginfo.ResultTypes {
+		for code := range buginfo.ResultTypes {
 			headers += fmt.Sprintf(",Nr%s%s", string(mode), string(code))
 		}
 	}
@@ -121,7 +121,7 @@ func CreateStatsTotal(pathFolder string) error {
 	res += fmt.Sprintf("%d,%d", noTests, noRuns)
 
 	for _, mode := range []statsType{detected, replayWritten, replaySuccessful, unexpectedPanic} {
-		for _, code := range buginfo.ResultTypes {
+		for code := range buginfo.ResultTypes {
 			res += fmt.Sprintf(",%d", data[mode][code])
 		}
 	}

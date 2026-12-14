@@ -42,7 +42,7 @@ func (this *testData) toString() string {
 	res := fmt.Sprintf("%s,%d,%d,%d,%d", this.name, this.numberRuns, this.fuzzData["nrMut"], this.fuzzData["nrMutInvalid"], this.fuzzData["nrMutDouble"])
 
 	for _, mode := range []statsType{detected, replayWritten, replaySuccessful, unexpectedPanic} {
-		for _, code := range buginfo.ResultTypes {
+		for _, code := range buginfo.ResultTypesSorted {
 			res += fmt.Sprintf(",%d", this.results[mode][code])
 		}
 	}
@@ -130,7 +130,7 @@ func writeStatsToFile(testName string, statsTraces map[statsType]int, statsFuzz 
 
 	numberOfActualBugsTotal := 0
 	numberOfActualBugsUnique := 0
-	for _, code := range buginfo.ResultTypesActual {
+	for _, code := range buginfo.OrderedResult(buginfo.ResultTypesActual) {
 		numberOfActualBugsTotal += statsAnalyzerTotal[detected][code]
 		numberOfActualBugsUnique += statsAnalyzerUnique[detected][code]
 	}
@@ -140,55 +140,55 @@ func writeStatsToFile(testName string, statsTraces map[statsType]int, statsFuzz 
 	numberOfLeaksTotalFalsePos := 0
 	numberOfLeaksUniqueFalsePos := 0
 
-	for _, code := range buginfo.ResultTypesLeak {
+	for _, code := range buginfo.OrderedResult(buginfo.ResultTypesLeak) {
 		numberOfLeaksTotal += statsAnalyzerTotal[detected][code]
 		numberOfLeaksUnique += statsAnalyzerUnique[detected][code]
 	}
 	numberOfLeaksTotalTruePos := numberOfLeaksTotal - numberOfLeaksTotalFalsePos
 	numberOfLeaksUniqueTruePos := numberOfLeaksUnique - numberOfLeaksUniqueFalsePos
 
-	for _, code := range buginfo.ResultTypesLeak {
+	for _, code := range buginfo.OrderedResult(buginfo.ResultTypesLeak) {
 		numberOfLeaksTotalFalsePos += statsAnalyzerTotal[falsePositive][code]
 		numberOfLeaksUniqueFalsePos += statsAnalyzerUnique[falsePositive][code]
 	}
 
 	numberOfLeaksWithRewriteTotal := 0
 	numberOfLeaksWithRewriteUnique := 0
-	for _, code := range buginfo.ResultTypesLeak {
+	for _, code := range buginfo.OrderedResult(buginfo.ResultTypesLeak) {
 		numberOfLeaksWithRewriteTotal += statsAnalyzerTotal[replayWritten][code]
 		numberOfLeaksWithRewriteUnique += statsAnalyzerUnique[replayWritten][code]
 	}
 
 	numberOfLeaksResolvedViaReplayTotal := 0
 	numberOfLeaksResolvedViaReplayUnique := 0
-	for _, code := range buginfo.ResultTypesLeak {
+	for _, code := range buginfo.OrderedResult(buginfo.ResultTypesLeak) {
 		numberOfLeaksResolvedViaReplayTotal += statsAnalyzerTotal[replaySuccessful][code]
 		numberOfLeaksResolvedViaReplayUnique += statsAnalyzerUnique[replaySuccessful][code]
 	}
 
 	numberOfPanicsTotal := 0
 	numberOfPanicsUnique := 0
-	for _, code := range buginfo.ResultTypesPotential {
+	for _, code := range buginfo.OrderedResult(buginfo.ResultTypesPotential) {
 		numberOfPanicsTotal += statsAnalyzerTotal[detected][code]
 		numberOfPanicsUnique += statsAnalyzerUnique[detected][code]
 	}
 
 	numberOfPanicsVerifiedViaReplayTotal := 0
 	numberOfPanicsVerifiedViaReplayUnique := 0
-	for _, code := range buginfo.ResultTypesPotential {
+	for _, code := range buginfo.OrderedResult(buginfo.ResultTypesPotential) {
 		numberOfPanicsVerifiedViaReplayTotal += statsAnalyzerTotal[replaySuccessful][code]
 		numberOfPanicsVerifiedViaReplayUnique += statsAnalyzerUnique[replaySuccessful][code]
 	}
 
 	numberUnexpectedPanicsInReplayTotal := 0
 	numberUnexpectedPanicsInReplayUnique := 0
-	for _, code := range buginfo.ResultTypesPotential {
+	for _, code := range buginfo.OrderedResult(buginfo.ResultTypesPotential) {
 		numberUnexpectedPanicsInReplayTotal += statsAnalyzerTotal[unexpectedPanic][code]
 		numberUnexpectedPanicsInReplayUnique += statsAnalyzerUnique[unexpectedPanic][code]
 	}
 
 	numberProbInRecord := 0
-	for _, code := range buginfo.ResultTypesRecording {
+	for _, code := range buginfo.OrderedResult(buginfo.ResultTypesRecording) {
 		numberProbInRecord += statsAnalyzerTotal[detected][code]
 	}
 
@@ -224,7 +224,7 @@ func writeStatsToFile(testName string, statsTraces map[statsType]int, statsFuzz 
 	data := make([]string, 0)
 	for _, mode := range []statsType{detected, replayWritten, replaySuccessful, unexpectedPanic} {
 		for _, count := range []string{"Total", "Unique"} {
-			for _, code := range buginfo.ResultTypes {
+			for _, code := range buginfo.ResultTypesSorted {
 				headers = append(headers, "Nr"+count+strings.ToUpper(string(string(mode)[0]))+string(mode)[1:]+string(code))
 				if count == "Total" {
 					data = append(data, strconv.Itoa(statsAnalyzerTotal[mode][code]))

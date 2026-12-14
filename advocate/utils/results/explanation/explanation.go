@@ -227,7 +227,12 @@ func readAnalysisResults(path string, index int, fileWithHeader string) (buginfo
 
 	bugStr := string(lines[index])
 	bugFields := strings.Split(bugStr, ",")
-	bugType := buginfo.ResultTypeFromString(bugFields[0])
+	bugType, ok := buginfo.ResultTypeFromString(bugFields[0])
+
+	if !ok {
+		return "", nil, false, fmt.Errorf("Invalud bug type: %s", bugFields[0])
+	}
+
 	falsePositive := (bugFields[1] == "fp")
 
 	obj := make(map[int][]bugObj)
@@ -497,7 +502,7 @@ func cleanResults(filePath string) error {
 		lines = append(lines, line)
 
 		// Check whether the line starts with a panic prefix.
-		for _, prefix := range buginfo.ResultTypesPanic {
+		for prefix := range buginfo.ResultTypesPanic {
 			if strings.HasPrefix(line, string(prefix)) {
 				hasPanic = true
 				break
@@ -520,7 +525,7 @@ func cleanResults(filePath string) error {
 	for _, line := range lines {
 		shouldRemove := false
 
-		for _, prefix := range buginfo.ResultTypesLeak {
+		for prefix := range buginfo.ResultTypesLeak {
 			if strings.HasPrefix(line, string(prefix)) {
 				shouldRemove = true
 				break

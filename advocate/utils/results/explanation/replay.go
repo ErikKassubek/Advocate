@@ -42,10 +42,10 @@ func getRewriteInfo(bugType buginfo.ResultType, codes map[string]string, index s
 	var err error
 
 	switch rewType {
-	case Actual:
+	case buginfo.Actual:
 		res[desc] += "The bug is an actual bug. Therefore no rewrite is possible."
 		codes[fmt.Sprint(index)] = "fail"
-	case Potential:
+	case buginfo.Potential:
 		res[desc] += "The bug is a potential bug.\n"
 		res[desc] += consts.TheAnalyzerHasTriedToRewriteTheTraceInSuchAWay + " "
 		res[desc] += "that the bug will be triggered when replaying the trace."
@@ -67,16 +67,16 @@ func getRewriteInfo(bugType buginfo.ResultType, codes map[string]string, index s
 //
 // Returns:
 //   - string: Actual, Possible, Leak or Pos Leak
-func getRewriteType(bugCode buginfo.ResultType) BugClass {
+func getRewriteType(bugCode buginfo.ResultType) buginfo.BugClass {
 	switch string(bugCode)[:1] {
 	case "A":
-		return Actual
+		return buginfo.Actual
 	case "P":
-		return Potential
+		return buginfo.Potential
 	case "L":
-		return Actual
+		return buginfo.Actual
 	}
-	return UnknownBugClass
+	return buginfo.UnknownBugClass
 }
 
 // Get the output codes from the output.log file

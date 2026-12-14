@@ -31,7 +31,7 @@ func getNewDataMap() map[buginfo.ResultType]int {
 	keys := buginfo.ResultTypes
 
 	m := make(map[buginfo.ResultType]int)
-	for _, key := range keys {
+	for key := range keys {
 		m[key] = 0
 	}
 

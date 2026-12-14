@@ -39,7 +39,7 @@ func collect(progPath, packagePath, destination string, total bool, collectRepla
 				var err error
 				*outFile, err = files.Open(filepath.Join(destination, "output", paths.NameOutput))
 				if err != nil {
-					log.Debug2(err.Error())
+					log.Error(err.Error())
 				}
 			}()
 		}

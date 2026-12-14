@@ -9,10 +9,6 @@
 
 package buginfo
 
-import (
-	"advocate/utils/log"
-)
-
 // ResultType is an enum for the type of found bug
 type ResultType string
 
@@ -21,7 +17,7 @@ func (rt ResultType) IsLeak() bool {
 }
 
 func (rt ResultType) IsBlocking() bool {
-	return rt == ABlocking || rt == ADeadlock
+	return rt == ABlockingGlobal || rt == ADeadlockGlobal || rt == AMixedDeadlockGlobal || rt == ABlockingLocal || rt == ADeadlockLocal || rt == AMixedDeadlockLocal
 }
 
 func (rt ResultType) IsPos() bool {
@@ -44,13 +40,13 @@ func (rt ResultType) Args() (string, string) {
 		return "done", ""
 	case AUnlockOfNotLockedMutex:
 		return "unlock", ""
-	case ABlocking:
+	case ABlockingGlobal, ABlockingLocal:
 		return "blocking", ""
-	case ADeadlock:
+	case ADeadlockGlobal, ADeadlockLocal:
 		return "blocking", "" // TODO: add holding
 	case AConcurrentRecv:
 		return "recv", "recv"
-	case AMixedDeadlock:
+	case AMixedDeadlockGlobal, AMixedDeadlockLocal:
 		return "", ""
 
 	// static
@@ -95,60 +91,4 @@ func (rt ResultType) Args() (string, string) {
 	}
 
 	return "", ""
-}
-
-func (rt ResultType) String() string {
-	switch rt {
-	case RUnknownPanic:
-		return "Unknown Panic:"
-	case RTimeout:
-		return "Timeout"
-	case RReplayFail:
-		return "ReplayFail"
-	case ASendOnClosed:
-		return "Actual Send on Closed Channel:"
-	case ACloseOnClosed:
-		return "Actual Close on Closed Channel:"
-	case ACloseOnNilChannel:
-		return "Actual close on nil channel:"
-	case AConcurrentRecv:
-		return "Concurrent Receive:"
-	case SBlocking:
-		return "Actual Blocking (static):"
-	case ABlocking:
-		return "Blocking routine:"
-	case ADeadlock:
-		return "Deadlock:"
-	case ANegWG:
-		return "Actual negative Wait Group:"
-	case AUnlockOfNotLockedMutex:
-		return "Actual unlock of not locked mutex:"
-	case PSendOnClosed:
-		return "Potential send on closed channel:"
-	case PNegWG:
-		return "Potential negative waitgroup counter:"
-	case PUnlockBeforeLock:
-		return "Potential unlock of a not locked mutex:"
-	case PCyclicDeadlock:
-		return "Potential cyclic deadlock:"
-	case PMixedDeadlock:
-		return "Potential Mixed Deadlock:"
-	case LUnknown:
-		return "Leak on routine"
-	case LChan:
-		return "Leak on a channel:"
-	case LNilChan:
-		return "Leak on nil channel:"
-	case LSelect:
-		return "Leak on select:"
-	case LMutex:
-		return "Leak on mutex:"
-	case LWaitGroup:
-		return "Leak on wait group:"
-	case LCond:
-		return "Leak on conditional variable:"
-	default:
-		log.Error("Unknown bug type in toString: " + string(rt))
-		return ""
-	}
 }

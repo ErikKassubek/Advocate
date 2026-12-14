@@ -264,19 +264,28 @@ to analyze the test `TestOne` in the given path, only checking for cyclic (resou
 
 The analysis will try to find the following situations:
 
-- A01: "Actual Send on Closed Channel",
-- A02: "Actual Close on Closed Channel",
-- A03: "Actual Close on Nil Channel",
-- A04: "Actual Negative Wait Group",
-- A05: "Actual Unlock of Not Locked Mutex",
-- A06: "Actual Non-Cyclic Blocking Bug",
-- A07: "Actual Deadlock of one type",
-- A08: "Actual Deadlock of multiple types (mixed)"
+- A11: "Actual Send on Closed Channel",
+- A12: "Actual Close on Closed Channel",
+- A13: "Actual Close on Nil Channel",
+- A14: "Actual Negative Wait Group",
+- A15: "Actual Unlock of Not Locked Mutex",
+
+- A21: "Actual Local Non-Cyclic Blocking Bug",
+- A22: "Actual Local Deadlock of one type",
+- A23: "Actual Local Deadlock of multiple types (mixed)"
+
+- A31: "Actual Global Non-Cyclic Blocking Bug",
+- A32: "Actual Global Deadlock of one type",
+- A33: "Actual Global Deadlock of multiple types (mixed)"
+
+- A41: "Actual concurrent receive on multiple channels"
+
 - P01: "Possible Send on Closed Channel",
 - P02: "Possible Negative WaitGroup cCounter",
 - P03: "Possible unlock of not locked mutex",
 - P04: "Possible Cyclic Deadlock with Mutex",
 - P05: "Possible Cyclic Deadlock with Mutex and Channel", 
+
 - L..: "Leak" (Blocked but not necessarily finally blocked routine),
 
 Some of them are only considered warnings. To ignore them, you can set `-noWarning`.

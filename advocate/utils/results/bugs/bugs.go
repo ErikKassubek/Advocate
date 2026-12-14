@@ -94,45 +94,6 @@ func (this Bug) GetBugString() string {
 	return res
 }
 
-// ToString convert the bug to a string. Mostly used for output
-//
-// Returns:
-//   - string: The bug as a string
-func (this Bug) ToString() string {
-	typeStr := this.Type.String()
-	arg1Str, arg2Str := this.Type.Args()
-
-	res := typeStr + "\n\t" + arg1Str
-	for i, elem := range this.TraceElement1 {
-		if i != 0 {
-			res += ";"
-		}
-		res += elem.String()
-	}
-
-	if arg2Str != "" {
-		res += "\n\t" + arg2Str
-
-		if len(this.TraceElement2) == 0 {
-			res += "-"
-		}
-
-		for i, elem := range this.TraceElement2 {
-			if i != 0 {
-				res += ";"
-			}
-			res += elem.String()
-		}
-	}
-
-	return res
-}
-
-// Println prints the bug
-func (this Bug) Println() {
-	println(this.ToString())
-}
-
 // ProcessBug processes the bug that was selected from the analysis results
 //
 // Parameter:
@@ -152,87 +113,16 @@ func ProcessBug(bugStr string) (bool, Bug, error) {
 
 	bugType := bugSplit[0]
 
-	containsArg1 := true
-	containsArg2 := true
 	actual := false
 
-	switch bugType {
-	case "R01":
-		bug.Type = buginfo.RUnknownPanic
-		actual = true
-	case "R02":
-		bug.Type = buginfo.RTimeout
-		actual = true
-	case "R03":
-		bug.Type = buginfo.RReplayFail
-		actual = true
-	case "A01":
-		bug.Type = buginfo.ASendOnClosed
-		actual = true
-	case "A02":
-		bug.Type = buginfo.ACloseOnClosed
-		actual = true
-	case "A03":
-		bug.Type = buginfo.ACloseOnNilChannel
-		actual = true
-	case "A04":
-		bug.Type = buginfo.ANegWG
-		actual = true
-	case "A05":
-		bug.Type = buginfo.AUnlockOfNotLockedMutex
-		actual = true
-	case "A06":
-		bug.Type = buginfo.ABlocking
-		actual = true
-	case "A07":
-		bug.Type = buginfo.ADeadlock
-		actual = true
-	case "A08":
-		bug.Type = buginfo.AConcurrentRecv
-		actual = true
-	case "A09":
-		bug.Type = buginfo.AMixedDeadlock
-		actual = true
-	case "S00":
-		bug.Type = buginfo.SBlocking
-		actual = true
-	case "P01":
-		bug.Type = buginfo.PSendOnClosed
-	case "P02":
-		bug.Type = buginfo.PNegWG
-	case "P03":
-		bug.Type = buginfo.PUnlockBeforeLock
-	case "P04":
-		bug.Type = buginfo.PCyclicDeadlock
-		containsArg2 = true
-	case "P05":
-		bug.Type = buginfo.PMixedDeadlock
-	case "L00":
-		containsArg1 = false
-		bug.Type = buginfo.LUnknown
-	case "L01":
-		bug.Type = buginfo.LChan
-	case "L02":
-		bug.Type = buginfo.LNilChan
-		containsArg2 = false
-	case "L03":
-		bug.Type = buginfo.LSelect
-	case "L04":
-		bug.Type = buginfo.LMutex
-		containsArg2 = false
-	case "L05":
-		bug.Type = buginfo.LWaitGroup
-		containsArg2 = false
-	case "L06":
-		bug.Type = buginfo.LChan
-	// case "S00":
-	// 	bug.Type = SNotExecutedWithPartner
-	// 	containsArg2 = true
-	default:
+	var ok bool
+	bug.Type, ok = buginfo.ResultTypeFromString(bugType)
+	if !ok {
 		return actual, bug, errors.New("Unknown bug type in process bug: " + bugStr)
 	}
+	actual = buginfo.BugInformation[bug.Type].Class == buginfo.Actual
 
-	if !containsArg1 {
+	if bug.Type == buginfo.LUnknown {
 		return actual, bug, nil
 	}
 
@@ -240,7 +130,7 @@ func ProcessBug(bugStr string) (bool, Bug, error) {
 
 	bugArg1 := bugSplit[2]
 	bugArg2 := ""
-	if containsArg2 && len(bugSplit) == 4 {
+	if len(bugSplit) == 4 {
 		bugArg2 = bugSplit[3]
 	}
 
@@ -271,9 +161,9 @@ func ProcessBug(bugStr string) (bool, Bug, error) {
 
 	bug.TraceElement2 = make([]trace.Element, 0)
 
-	if !containsArg2 {
-		return actual, bug, nil
-	}
+	// if !containsArg2 {
+	// 	return actual, bug, nil
+	// }
 
 	for _, bugArg := range strings.Split(bugArg2, ";") {
 		if strings.TrimSpace(bugArg) == "" {
