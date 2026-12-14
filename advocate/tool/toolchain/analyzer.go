@@ -47,15 +47,16 @@ import (
 //   - replay bool: true if called on relpay
 //
 // Returns:
+//   - int: number of rewritten traces
 //   - error
 func runAnalyzer(pathTrace string,
 	outReadable string, outMachine string,
-	newTrace string, fuzzingRun int, testFile, testName string, replay bool) error {
+	newTrace string, fuzzingRun int, testFile, testName string, replay bool) (int, error) {
 
 	log.Info("Run Analyzer")
 
 	if pathTrace == "" {
-		return fmt.Errorf("Please provide a path to the trace files. Set with -trace [folder]")
+		return 0, fmt.Errorf("Please provide a path to the trace files. Set with -trace [folder]")
 	}
 
 	// run the analysis and, if requested, create a reordered trace file
@@ -70,12 +71,12 @@ func runAnalyzer(pathTrace string,
 	if err != nil && fuzzingRun <= 0 {
 		if strings.HasSuffix(err.Error(), "no such file or directory") {
 			if testFile != "" {
-				return fmt.Errorf("Test run failed and no trace was recorded for: %s -> %s", testFile, testName)
+				return 0, fmt.Errorf("Test run failed and no trace was recorded for: %s -> %s", testFile, testName)
 			} else {
-				return fmt.Errorf("Program run failed and no trace was recorded. See advocateOutput.log for more info.")
+				return 0, fmt.Errorf("Program run failed and no trace was recorded. See advocateOutput.log for more info.")
 			}
 		}
-		return err
+		return 0, err
 	}
 
 	if numberElems == 0 {
@@ -87,11 +88,11 @@ func runAnalyzer(pathTrace string,
 	if flags.Mode == flags.ModeExperiments && flags.Experiment == experiments.IndexingEx {
 		indexing.BuildExecutionIndexing()
 		indexing.CheckForEq()
-		return nil
+		return 0, nil
 	}
 
 	if canceledGui {
-		return fmt.Errorf("Canceled...")
+		return 0, fmt.Errorf("Canceled...")
 	}
 
 	a_analysis.RunAnalysis(fuzzingRun >= 0)
@@ -100,15 +101,15 @@ func runAnalyzer(pathTrace string,
 		// analysis.LogSizes()
 		if control.WasCanceledRAM() {
 			a_base.Clear(false)
-			return fmt.Errorf("Analysis was canceled due to insufficient RAM")
+			return 0, fmt.Errorf("Analysis was canceled due to insufficient RAM")
 		}
 		a_base.Clear(false)
-		return fmt.Errorf("Analysis was canceled due to unexpected panic")
+		return 0, fmt.Errorf("Analysis was canceled due to unexpected panic")
 	}
 	log.Info("Analysis finished")
 
 	if canceledGui {
-		return fmt.Errorf("Canceled...")
+		return 0, fmt.Errorf("Canceled...")
 	}
 
 	numberOfResults, err := results.CreateResultFiles(true)
@@ -117,16 +118,16 @@ func runAnalyzer(pathTrace string,
 	}
 
 	if flags.OnlyAPanicAndLeak {
-		return nil
+		return 0, nil
 	}
 
 	if flags.NoRewrite {
 		log.Info("Skip rewrite")
-		return nil
+		return 0, nil
 	}
 
 	if canceledGui {
-		return fmt.Errorf("Canceled...")
+		return 0, fmt.Errorf("Canceled...")
 	}
 
 	numberRewrittenTrace := 0
@@ -135,7 +136,7 @@ func runAnalyzer(pathTrace string,
 
 	if err != nil {
 		log.Error("Failed to create result files: ", err)
-		return nil
+		return 0, nil
 	}
 
 	rewrittenBugs := make(map[buginfo.ResultType][]string) // bug type -> paths string
@@ -188,7 +189,7 @@ func runAnalyzer(pathTrace string,
 		}
 	}
 
-	return nil
+	return numberRewrittenTrace, nil
 }
 
 // Rewrite the trace file based on given analysis results

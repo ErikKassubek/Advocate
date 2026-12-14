@@ -499,9 +499,10 @@ func unitTestFullWorkflow(
 		return 0, false, fmt.Errorf("Canceled...")
 	}
 
+	numberRewritten := 0
 	if runAnalysis {
 		pkgPath := filepath.Join(paths.Prog, pkg)
-		err = unitTestAnalyzer(pkgPath, paths.NameTrace, fuzzing, file, testName, false)
+		numberRewritten, err = unitTestAnalyzer(pkgPath, paths.NameTrace, fuzzing, file, testName, false)
 		if err != nil {
 			return 0, false, err
 		}
@@ -516,7 +517,7 @@ func unitTestFullWorkflow(
 	}
 
 	numberReplay := 0
-	if runReplay {
+	if runReplay && numberRewritten > 0 {
 		a_base.Clear(false)
 
 		numberReplay, err = unitTestReplay(paths.Prog, pkg, file, testName, paths.NameOutput, runAnalysis, origStdout, origStderr, &outFile)
@@ -630,7 +631,7 @@ func unitTestRecord(pkg, file, testName string,
 //   - error
 //
 // The trace is expected to be at dir/pkg/traceName
-func unitTestAnalyzer(pkgPath, traceName string, fuzzing int, testFile, testName string, replay bool) error {
+func unitTestAnalyzer(pkgPath, traceName string, fuzzing int, testFile, testName string, replay bool) (int, error) {
 	tracePath := filepath.Join(pkgPath, traceName)
 
 	log.Infof("Run the analyzer for %s", tracePath)
@@ -643,13 +644,9 @@ func unitTestAnalyzer(pkgPath, traceName string, fuzzing int, testFile, testName
 		outT = ""
 	}
 
-	err := runAnalyzer(tracePath, outR, outM, outT, fuzzing, testFile, testName, replay)
+	numRewritten, err := runAnalyzer(tracePath, outR, outM, outT, fuzzing, testFile, testName, replay)
 
-	if err != nil {
-		return err
-	}
-
-	return nil
+	return numRewritten, err
 }
 
 // unitTestReplay runs a replay for a test
@@ -721,7 +718,7 @@ func unitTestReplay(dir, pkg, file,
 
 		os.Unsetenv("GOROOT")
 
-		err = unitTestAnalyzer(pkgPath, paths.NameTrace, -1, file, testName, true)
+		_, err = unitTestAnalyzer(pkgPath, paths.NameTrace, -1, file, testName, true)
 		if err != nil {
 			return len(rewrittenConstraints), err
 		}

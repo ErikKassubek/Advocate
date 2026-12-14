@@ -172,10 +172,11 @@ func runWorkflowMain(
 	}
 
 	// Apply analyzer
+	numberRewritten := 0
 	if runAnalysis {
 		analyzerOutput := filepath.Join(paths.ProgDir, paths.NameTrace)
 
-		err = runAnalyzer(analyzerOutput, paths.NameResultReadable, paths.NameResultMachine,
+		numberRewritten, err = runAnalyzer(analyzerOutput, paths.NameResultReadable, paths.NameResultMachine,
 			paths.NameRewrittenConsts, fuzzing, "", "main", false)
 
 		if err != nil {
@@ -193,7 +194,7 @@ func runWorkflowMain(
 
 	rewrittenTraces := make([]string, 0)
 	total := fuzzing != -1
-	if runReplay {
+	if runReplay && numberRewritten > 0 {
 		log.Info("Run replay")
 		a_base.Clear(false)
 
@@ -257,7 +258,7 @@ func runWorkflowMain(
 
 			analyzerOutput := filepath.Join(paths.ProgDir, paths.NameTrace)
 
-			err = runAnalyzer(analyzerOutput, paths.NameResultReadable, paths.NameResultMachine,
+			_, err = runAnalyzer(analyzerOutput, paths.NameResultReadable, paths.NameResultMachine,
 				"", fuzzing, "", "main", true)
 
 			if err != nil {

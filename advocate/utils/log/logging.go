@@ -75,6 +75,7 @@ func Print(v ...any) {
 	if guiChanSet {
 		guiChan <- GuiInfo{fmt.Sprint(v...), InfoLv}
 	}
+
 	log.SetFlags(0)
 	defer log.SetFlags(log.LstdFlags)
 	log.Println(v...)
@@ -84,9 +85,10 @@ func Printf(format string, v ...any) {
 	if guiChanSet {
 		guiChan <- GuiInfo{fmt.Sprintf(format, v...), InfoLv}
 	}
+
 	log.SetFlags(0)
 	defer log.SetFlags(log.LstdFlags)
-	log.Println(fmt.Sprintf(format, v...))
+	log.Printf(format, v...)
 }
 
 // Info logs an information to the terminal
@@ -124,7 +126,7 @@ func Infof(format string, v ...any) {
 	}
 
 	if showInTerminal {
-		log.Println(v...)
+		log.Printf(format, v...)
 	}
 }
 
