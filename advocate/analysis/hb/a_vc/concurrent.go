@@ -24,18 +24,10 @@ var (
 
 	// current must happens before vector clocks
 	CurrentWVC = make(map[int]*a_clock.VectorClock)
-
-	// vector clock for each buffer place in vector clock
-	// the map key is the channel id. The slice is used for the buffer positions
-	chanBuffer = make(map[int]([]a_base.BufferedVC))
-	// the current buffer position
-	chanBufferSize = make(map[int]int)
 )
 
 // InitVC initializes the current vector clocks
 func InitVC() {
-	chanBuffer = make(map[int][]a_base.BufferedVC)
-	chanBufferSize = make(map[int]int)
 	CurrentVC = make(map[int]*a_clock.VectorClock)
 	CurrentWVC = make(map[int]*a_clock.VectorClock)
 

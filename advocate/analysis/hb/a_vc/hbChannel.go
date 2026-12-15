@@ -156,50 +156,13 @@ func Send(ch *trace.ElementChannel) {
 		return
 	}
 
-	id := ch.ResourceID()
-	qSize := ch.QSize()
-	qCount := ch.GetQCount()
-
-	r := a_base.MostRecentSend[routine][id]
+	r := a_base.MostRecentSend[routine][ch.ResourceID()]
 	if r.Elem != nil {
 		CurrentVC[routine].Sync(r.Vc)
 	}
 
-	// direct communication without using the buffer
-	if qCount == 0 {
-		return
-	}
-
-	newBuffer(id, qSize)
-
-	count := qCount - 1
-
-	// if the buffer size of the channel is very big, it would be a wast of RAM to create a map that could hold all of then, especially if
-	// only a few are really used. For this reason, only the max number of buffer positions used is allocated.
-	// If the map is full, but the channel has more buffer positions, the map is extended
-	if len(chanBuffer[id]) >= count {
-		chanBuffer[id] = append(chanBuffer[id], a_base.BufferedVC{
-			Occupied: false,
-			Send:     nil})
-	}
-
-	// if count > qSize || chanBuffer[id][count].Occupied {
-	// 	log.Error("Write to occupied buffer position or to big count")
-	// }
-
-	s := chanBuffer[id][count].Send
-	if s != nil {
-		v := s.VC(a_clock.Strong)
-		CurrentVC[routine].Sync(v)
-	}
-
 	CurrentVC[routine].Inc(routine)
 	CurrentWVC[routine].Inc(routine)
-
-	chanBuffer[id][count] = a_base.BufferedVC{
-		Occupied: true,
-		Send:     ch,
-	}
 }
 
 // Recv updates and calculates the vector clocks given a receive on a buffered channel.
@@ -211,7 +174,6 @@ func Send(ch *trace.ElementChannel) {
 func Recv(ch *trace.ElementChannel, vc, wVc map[int]*a_clock.VectorClock) {
 	id := ch.ResourceID()
 	routine := ch.RoutineID()
-	qSize := ch.QSize()
 
 	if !ch.Committed() {
 		vc[routine].Inc(routine)
@@ -219,22 +181,22 @@ func Recv(ch *trace.ElementChannel, vc, wVc map[int]*a_clock.VectorClock) {
 		return
 	}
 
-	newBuffer(id, qSize)
-	s := chanBuffer[id][0].Send
-
-	if s != nil {
-		vc[routine] = vc[routine].Sync(s.VC(a_clock.Strong))
+	// The send is found by the operation ID and not by the position in the buffer,
+	// because the value may have been passed without using the buffer
+	if send := ch.GetPartner(); send != nil {
+		sendVC := send.VC(a_clock.Strong)
+		if send.T(trace.Commit) > ch.T(trace.Commit) {
+			// The send was blocked on a full buffer and has not been processed yet.
+			// Its routine has not executed anything since the request of the send.
+			sendVC = vc[send.RoutineID()]
+		}
+		vc[routine] = vc[routine].Sync(sendVC)
 	}
 
 	r := a_base.MostRecentReceive[routine][id]
 	if r.Elem != nil {
 		vc[routine] = vc[routine].Sync(r.Vc)
 	}
-
-	chanBuffer[id] = append(chanBuffer[id][1:], a_base.BufferedVC{
-		Occupied: false,
-		Send:     nil,
-	})
 
 	vc[routine].Inc(routine)
 	wVc[routine].Inc(routine)
@@ -284,21 +246,4 @@ func RecvC(ch *trace.ElementChannel, buffered bool) {
 
 	CurrentVC[routine].Inc(routine)
 	CurrentVC[routine].Inc(routine)
-}
-
-// Create a new map of buffered vector clocks for a channel if not already in
-// baseA.BufferedVCs.
-//
-// Parameter:
-//   - id int: the id of the channel
-//   - qSize int: the buffer qSize of the channel
-func newBuffer(id int, qSize int) {
-	if _, ok := chanBuffer[id]; !ok {
-		chanBuffer[id] = make([]a_base.BufferedVC, 1)
-		chanBufferSize[id] = qSize
-		chanBuffer[id][0] = a_base.BufferedVC{
-			Occupied: false,
-			Send:     nil,
-		}
-	}
 }

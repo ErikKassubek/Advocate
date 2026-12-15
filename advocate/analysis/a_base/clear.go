@@ -70,7 +70,4 @@ func ClearData() {
 	HoldRecv = make([]HoldObj, 0)
 
 	CurrentState = State{}
-
-	WaitingReceive = make([]*trace.ElementChannel, 0)
-	MaxOpID = make(map[int]int)
 }
