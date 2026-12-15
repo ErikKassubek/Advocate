@@ -540,7 +540,7 @@ func cleanResults(filePath string) error {
 		shouldRemove := false
 
 		if hasPanic {
-			for prefix := range buginfo.ResultTypesBlocking {
+			for prefix := range buginfo.ResultTypesBlockingNoPanic {
 				if strings.HasPrefix(line, string(prefix)) {
 					shouldRemove = true
 					break

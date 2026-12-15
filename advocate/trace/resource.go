@@ -41,6 +41,9 @@ func (this *Resource) Id() int {
 }
 
 func (this *Resource) Alloc() *ElementAlloc {
+	if this == nil {
+		return nil
+	}
 	return this.alloc
 }
 

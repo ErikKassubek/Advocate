@@ -192,6 +192,20 @@ var ResultTypesPanic = map[ResultType]bool{
 	AMixedDeadlockGlobal:    true,
 }
 
+var ResultTypesBlockingNoPanic = map[ResultType]bool{
+	ABlockingLocal:       true,
+	ACyclicDeadlockLocal: true,
+	AMixedDeadlockLocal:  true,
+
+	LUnknown:   true,
+	LChan:      true,
+	LNilChan:   true,
+	LSelect:    true,
+	LMutex:     true,
+	LWaitGroup: true,
+	LCond:      true,
+}
+
 var ResultTypesBlocking = map[ResultType]bool{
 	ABlockingGlobal:       true,
 	ACyclicDeadlockGlobal: true,
