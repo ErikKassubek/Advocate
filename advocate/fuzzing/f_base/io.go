@@ -233,15 +233,19 @@ func writeForkMap(fuzzingTracePath string, tr *trace.Trace) error {
 		return nil
 	}
 
+	const forkTreeSep1 = ","
+	const forkTreeSep2 = "!"
+	const forkTreeSep3 = "@"
+
 	for old, new := range tree {
 		newStr := ""
 		for i, n := range new {
 			if i != 0 {
-				newStr += ","
+				newStr += forkTreeSep1
 			}
-			newStr += fmt.Sprintf("%d-%s", n.X, n.Y)
+			newStr += fmt.Sprintf("%d%s%s", n.X, forkTreeSep2, n.Y)
 		}
-		key := fmt.Sprintf("%d@%s\n", old, newStr)
+		key := fmt.Sprintf("%d%s%s\n", old, forkTreeSep3, newStr)
 		f.WriteString(key)
 	}
 

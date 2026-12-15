@@ -75,8 +75,7 @@ func startReplay(timeout int) {
 	readSpawnTree(tracePathRewritten)
 
 	startTimeout(timeout) // global max runtime
-	startTimeoutOp()    // max block for each operation
-
+	startTimeoutOp()      // max block for each operation
 
 	// DetectBlockingGC(0)
 
@@ -151,6 +150,11 @@ func readSpawnTree(tracePathRewritten string) {
 	spawnsPosition := make(map[int][]string)
 
 	scanner := bufio.NewScanner(file)
+
+	const forkTreeSep1 = ","
+	const forkTreeSep2 = "!"
+	const forkTreeSep3 = "@"
+
 	for scanner.Scan() {
 		elem := scanner.Text()
 		if elem == "" {
@@ -162,7 +166,7 @@ func readSpawnTree(tracePathRewritten string) {
 			return
 		}
 
-		fields := strings.Split(elem, "@")
+		fields := strings.Split(elem, forkTreeSep3)
 		if len(fields) != 2 {
 			continue
 		}
@@ -174,9 +178,9 @@ func readSpawnTree(tracePathRewritten string) {
 		spawnsRoutine[parent] = make([]int, 0)
 		spawnsPosition[parent] = make([]string, 0)
 
-		children := strings.Split(fields[1], ",")
+		children := strings.Split(fields[1], forkTreeSep1)
 		for _, child := range children {
-			childFields := strings.Split(child, "-")
+			childFields := strings.Split(child, forkTreeSep2)
 			if len(childFields) != 2 {
 				continue
 			}
