@@ -21,6 +21,7 @@ func GetLineContent(pos trace.Position) (string, error) {
 	if err != nil {
 		return "", err
 	}
+	defer f.Close()
 
 	scanner := bufio.NewScanner(f)
 	for current := 1; scanner.Scan(); current++ {

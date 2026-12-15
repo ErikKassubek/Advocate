@@ -10,7 +10,6 @@
 package toolchain
 
 import (
-	"advocate/utils/files"
 	"advocate/utils/flags"
 	"advocate/utils/log"
 	"advocate/utils/paths"
@@ -32,19 +31,6 @@ var LastMovedTraceDest = ""
 //   - total bool: merge all already created logs into total log, for fuzzing
 //   - collectReplayFuzzing bool: collect the constraint files
 func collect(progPath, packagePath, destination string, total bool, collectReplayFuzzing bool, outFile **os.File) {
-	if total && outFile != nil && *outFile != nil {
-		if files.IsOpen(*outFile) {
-			(*outFile).Close()
-			defer func() {
-				var err error
-				*outFile, err = files.Open(filepath.Join(destination, "output", paths.NameOutput))
-				if err != nil {
-					log.Error(err.Error())
-				}
-			}()
-		}
-	}
-
 	filesToMove := []string{
 		paths.NameTrace,
 		paths.NameResultMachine,
@@ -94,14 +80,13 @@ func collect(progPath, packagePath, destination string, total bool, collectRepla
 				// log.Errorf("Could not open src file: %s %s", src, err.Error())
 				continue
 			}
-			defer srcFile.Close()
 
 			destFile, err := os.OpenFile(dest, os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0644)
 			if err != nil {
-				// log.Errorf("Could not open dest file: %s %s", dest, err.Error())
+				// Must be closed here since windows does not allow the renaming of opend files
+				srcFile.Close()
 				continue
 			}
-			defer destFile.Close()
 
 			if !new {
 				_, err = destFile.WriteString("==================================\n")
@@ -111,6 +96,10 @@ func collect(progPath, packagePath, destination string, total bool, collectRepla
 			if err != nil {
 				log.Error("Could not merge ", src, " int ", dest, ": ", err.Error())
 			}
+
+			// Must be closed here since windows does not allow the renaming of opend files
+			srcFile.Close()
+			destFile.Close()
 		}
 	}
 
