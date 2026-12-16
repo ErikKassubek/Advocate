@@ -15,6 +15,7 @@ import (
 	"advocate/analysis/hb/a_helper"
 	"advocate/trace"
 	"advocate/utils/log"
+	"advocate/utils/types"
 )
 
 // Current vector clocks
@@ -24,6 +25,12 @@ var (
 
 	// current must happens before vector clocks
 	CurrentWVC = make(map[int]*a_clock.VectorClock)
+)
+
+// structure to implement channel VC rule: Receive k -> Send k + C
+var (
+	lastReceives = make(map[int]*types.Queue[*trace.ElementChannel]) // id -> last C recv
+	countSend    = make(map[int]int)                                 // id -> number processed send
 )
 
 // InitVC initializes the current vector clocks

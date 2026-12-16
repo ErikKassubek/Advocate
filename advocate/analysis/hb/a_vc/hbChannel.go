@@ -14,6 +14,7 @@ import (
 	"advocate/analysis/hb/a_clock"
 	"advocate/trace"
 	"advocate/utils/log"
+	"advocate/utils/types"
 )
 
 // UpdateHBChannel updates the vector clocks to a channel element
@@ -161,6 +162,21 @@ func Send(ch *trace.ElementChannel) {
 		CurrentVC[routine].Sync(r.Vc)
 	}
 
+	// calculate rule that Receive k -> Send k + C
+	resourceID := ch.ResourceID()
+	cap := ch.Resource().Info()
+	if c, ok := countSend[resourceID]; ok && c >= cap {
+		if _, ok := lastReceives[resourceID]; !ok {
+			recv := lastReceives[resourceID].Pop()
+			if recv != nil {
+				CurrentVC[routine].Sync(recv.VC(a_clock.Strong))
+				CurrentWVC[routine].Sync(recv.VC(a_clock.Weak))
+			}
+		}
+	} else {
+		countSend[resourceID]++
+	}
+
 	CurrentVC[routine].Inc(routine)
 	CurrentWVC[routine].Inc(routine)
 }
@@ -197,6 +213,12 @@ func Recv(ch *trace.ElementChannel, vc, wVc map[int]*a_clock.VectorClock) {
 	if r.Elem != nil {
 		vc[routine] = vc[routine].Sync(r.Vc)
 	}
+
+	// store for rule that Receive k -> Send k + C
+	if _, ok := lastReceives[id]; !ok {
+		lastReceives[id] = types.NewQueue[*trace.ElementChannel]()
+	}
+	lastReceives[id].Push(ch)
 
 	vc[routine].Inc(routine)
 	wVc[routine].Inc(routine)
