@@ -131,7 +131,7 @@ func startConstraint(num, length int) []f_constraints.Constraint {
 			continue
 		}
 
-		sameElem := true
+		sameElem := false
 		if a_concurrent.GetNumberConcurrent(elem, sameElem, settings.SameElementTypeInSC, a_clock.Weak) == 0 {
 			continue
 		}
