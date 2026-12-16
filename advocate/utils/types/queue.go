@@ -23,6 +23,9 @@ func NewQueue[T any]() *Queue[T] {
 // Parameter:
 //   - item T: the item to add
 func (this *Queue[T]) Push(item T) {
+	if this == nil {
+		return // nil stack
+	}
 	this.items = append(this.items, item)
 }
 
@@ -31,9 +34,9 @@ func (this *Queue[T]) Push(item T) {
 // Returns:
 //   - T: the removed element
 func (this *Queue[T]) Pop() T {
-	if len(this.items) == 0 {
+	if this == nil || len(this.items) == 0 {
 		var zero T
-		return zero // empty stack
+		return zero // empty of nil stack
 	}
 	first := this.items[0]
 	this.items = this.items[1:]
@@ -46,10 +49,11 @@ func (this *Queue[T]) Pop() T {
 // Returns:
 //   - T: the top element
 func (this *Queue[T]) Peek() T {
-	if len(this.items) == 0 {
+	if this == nil || len(this.items) == 0 {
 		var zero T
-		return zero
+		return zero // empty of nil stack
 	}
+
 	return this.items[0]
 }
 
@@ -58,6 +62,9 @@ func (this *Queue[T]) Peek() T {
 // Returns:
 //   - bool: true if the stack is empty, false otherwise
 func (this *Queue[T]) IsEmpty() bool {
+	if this == nil {
+		return true // nil stack
+	}
 	return len(this.items) == 0
 }
 
@@ -66,5 +73,8 @@ func (this *Queue[T]) IsEmpty() bool {
 // Returns:
 //   - int: the number of elements in the stack
 func (this *Queue[T]) Size() int {
+	if this == nil {
+		return 0 // nil stack
+	}
 	return len(this.items)
 }
