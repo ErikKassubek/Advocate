@@ -278,7 +278,7 @@ The analysis will try to find the following situations:
 - A32: "Actual Global Deadlock of one type",
 - A33: "Actual Global Deadlock of multiple types (mixed)"
 
-- A41: "Actual concurrent receive on multiple channels"
+- A41: "Actual concurrent receive on multiple channels" (only if `-diagnostic` is set)
 
 - P01: "Possible Send on Closed Channel",
 - P02: "Possible Negative WaitGroup cCounter",

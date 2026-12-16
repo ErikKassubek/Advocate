@@ -48,6 +48,7 @@ var (
 		"\tr: Concurrent receive on the same channel")
 	noWarning = newFlagVal("noWarning", "false", "", "Only show critical bugs")
 	onlyA     = newFlagVal("onlyActual", "false", "", "only test for actual bugs leading to panic and actual leaks. This will overwrite `scen`")
+	diag      = newFlagVal("diagnostic", "false", "", "Show non-bug diagnostics, e.g., concurrent send on the same channel. Ignored if scen is set.")
 
 	static = newFlagVal("static", "false", "", "Enable static blockin bug detection")
 
@@ -373,6 +374,7 @@ func printHelpAnalysis() {
 	fmt.Println(scenarios.toString(false))
 	fmt.Println(noWarning.toString(false))
 	fmt.Println(onlyA.toString(false))
+	fmt.Println(diag.toString(false))
 	fmt.Println(static.toString(false))
 
 	// timeout
@@ -435,6 +437,7 @@ func printHelpFuzzing() {
 	fmt.Println(scenarios.toString(false))
 	fmt.Println(noWarning.toString(false))
 	fmt.Println(onlyA.toString(false))
+	fmt.Println(diag.toString(false))
 	fmt.Println(static.toString(false))
 
 	// timeout

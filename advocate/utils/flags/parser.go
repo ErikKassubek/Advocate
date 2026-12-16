@@ -61,6 +61,10 @@ func ParseAnalysisCases() error {
 			AnalysisCasesMap[c] = true
 		}
 
+		if !Diagnostic {
+			AnalysisCasesMap[ConcurrentRecv] = false
+		}
+
 		return nil
 	}
 

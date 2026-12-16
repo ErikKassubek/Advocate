@@ -14,7 +14,6 @@ import (
 	"advocate/analysis/a_hb"
 	"advocate/analysis/hb/a_clock"
 	"advocate/trace"
-	"advocate/utils/log"
 	"advocate/utils/results/buginfo"
 	"advocate/utils/results/results"
 	"advocate/utils/timer"
@@ -84,10 +83,10 @@ func CheckForDoneBeforeAdd() {
 	for id := range a_base.WGAddData { // for all waitgroups
 		graph := buildResidualGraph(a_base.WGAddData[id], a_base.WgDoneData[id])
 
-		maxFlow, graph, err := calculateMaxFlow(graph)
-		if err != nil {
-			log.Error("Could not check for done before add: ", err)
-		}
+		maxFlow, graph, _ := calculateMaxFlow(graph)
+		// if err != nil {
+		// log.Error("Could not check for done before add: ", err)
+		// }
 		nrDone := len(a_base.WgDoneData[id])
 
 		addsNegWg := make([]trace.Element, 0)

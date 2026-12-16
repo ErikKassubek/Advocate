@@ -67,6 +67,7 @@ var (
 	IgnoreAtomics         bool
 	IgnoreCriticalSection bool
 
+	Diagnostic        bool
 	OnlyAPanicAndLeak bool
 
 	CancelTestIfBugFound bool

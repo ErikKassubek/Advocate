@@ -10,7 +10,6 @@
 package benign
 
 import (
-	"advocate/utils/log"
 	"advocate/utils/results/buginfo"
 	"fmt"
 )
@@ -42,9 +41,9 @@ func IsBenign(resultType buginfo.ResultType, fileName string, line int, blocked 
 	}
 
 	rangeOverChan, err := isRangeOverChan(node, parents, info)
-	if err != nil {
-		log.Errorf("Could not check for endless loop")
-	}
+	// if err != nil {
+	// 	log.Errorf("Could not check for endless loop")
+	// }
 	if rangeOverChan {
 		return true, nil
 	}
