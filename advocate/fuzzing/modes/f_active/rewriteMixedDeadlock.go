@@ -18,8 +18,23 @@ import (
 	"fmt"
 )
 
-// TODO: rewrite
-
+// rewriteMixedDeadlock creates the constraint that should trigger the mixed
+// deadlock described in the bug. The order is
+//  1. the holder acquires the lock
+//  2. the holder executes its channel operation and blocks, because the partner
+//     is not there yet
+//  3. the waiter requests the same lock and blocks
+//
+// The channel operation of the waiter is not part of the constraint. In the
+// deadlock it is never reached, and the replay would wait for it.
+//
+// Parameter:
+//   - bug bugs.Bug: the bug that should be triggered. TraceElement2 must contain
+//     channel and lock of the holder, followed by channel and lock of the waiter
+//
+// Returns:
+//   - *f_constraints.Constraint: the constraint containing the bug
+//   - error
 func rewriteMixedDeadlock(bug bugs.Bug) (*f_constraints.Constraint, error) {
 	if len(bug.TraceElement2) != 4 {
 		return nil, fmt.Errorf("rewriteMixedDeadlock: expected 4 elements, got %d", len(bug.TraceElement2))
@@ -27,7 +42,7 @@ func rewriteMixedDeadlock(bug bugs.Bug) (*f_constraints.Constraint, error) {
 
 	chHolder, ok1 := bug.TraceElement2[0].(*trace.ElementChannel)
 	lockHolder, ok2 := bug.TraceElement2[1].(*trace.ElementMutex)
-	chWaiter, ok3 := bug.TraceElement2[2].(*trace.ElementChannel)
+	_, ok3 := bug.TraceElement2[2].(*trace.ElementChannel)
 	lockWaiter, ok4 := bug.TraceElement2[3].(*trace.ElementMutex)
 
 	if !ok1 || !ok2 || !ok3 || !ok4 {
@@ -35,22 +50,7 @@ func rewriteMixedDeadlock(bug bugs.Bug) (*f_constraints.Constraint, error) {
 	}
 
 	constr := f_constraints.NewConstraint()
-
-	if chHolder.T(trace.Commit) < lockHolder.T(trace.Commit) {
-		constr.Add(chHolder)
-		constr.Add(lockHolder)
-	} else {
-		constr.Add(lockHolder)
-		constr.Add(chHolder)
-	}
-
-	if chWaiter.T(trace.Commit) < lockWaiter.T(trace.Commit) {
-		constr.Add(chWaiter)
-		constr.Add(lockWaiter)
-	} else {
-		constr.Add(lockWaiter)
-		constr.Add(chWaiter)
-	}
+	constr.Add(lockHolder, chHolder, lockWaiter)
 
 	return &constr, nil
 }

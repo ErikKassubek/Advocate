@@ -29,33 +29,8 @@ import (
 // Parameter:
 //   - ch *trace.TraceElementChannel: the channel element
 func UpdateChannel(ch *trace.ElementChannel) {
-	id := ch.ResourceID()
 	opC := ch.Type(true)
-	oID := ch.GetOID()
 	cl := ch.GetClosed()
-
-	// run hold back recv if the send has been processed
-	for _, elem := range a_base.WaitingReceive {
-		if elem.GetOID() <= a_base.MaxOpID[id] {
-			if len(a_base.WaitingReceive) != 0 {
-				a_base.WaitingReceive = a_base.WaitingReceive[1:]
-			}
-			UpdateChannel(elem)
-		}
-	}
-
-	// hold back receive operations, until the send operation is processed
-	if ch.IsBuffered() {
-		switch opC {
-		case trace.ChannelSend:
-			a_base.MaxOpID[id] = oID
-		case trace.ChannelRecv:
-			if oID > a_base.MaxOpID[id] && !cl {
-				a_base.WaitingReceive = append(a_base.WaitingReceive, ch)
-				return
-			}
-		}
-	}
 
 	a_hbcalc.UpdateHBChannel(ch)
 
@@ -122,6 +97,14 @@ func UpdateSelect(se *trace.ElementSelect) {
 	}
 
 	a_hbcalc.UpdateHBSelect(se)
+
+	// for unbuffered channels, this is done when the send is processed
+	if flags.AnalysisCasesMap[flags.ConcurrentRecv] || a_base.AnalysisFuzzingFlow {
+		chosen := se.ChosenCase()
+		if chosen != nil && chosen.IsBuffered() && chosen.Type(true) == trace.ChannelRecv && !chosen.GetClosed() {
+			a_scenarios.CheckForConcurrentRecv(chosen, a_vc.CurrentVC)
+		}
+	}
 
 	cases := se.GetCases()
 

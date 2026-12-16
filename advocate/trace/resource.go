@@ -33,7 +33,7 @@ func NewResource(id int, alloc *ElementAlloc, info int) *Resource {
 	shortIDs[id] = minShortID
 	minShortID++
 
-	return &Resource{id: id, shortID: shortIDs[id], alloc: alloc}
+	return &Resource{id: id, shortID: shortIDs[id], alloc: alloc, info: info}
 }
 
 func (this *Resource) Id() int {

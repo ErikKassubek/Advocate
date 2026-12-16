@@ -208,6 +208,8 @@ func RunHBAnalysis(fuzzing bool) {
 				a_scenarios.HandleMutexEventForMixedDeadlock(e)
 			case *trace.ElementChannel:
 				a_scenarios.HandleChannelEventForMixedDeadlock(e)
+			case *trace.ElementSelect:
+				a_scenarios.HandleSelectEventForMixedDeadlock(e)
 			}
 		}
 

@@ -30,9 +30,6 @@ var (
 	HoldSend = make([]HoldObj, 0)
 	HoldRecv = make([]HoldObj, 0)
 
-	WaitingReceive = make([]*trace.ElementChannel, 0)
-	MaxOpID        = make(map[int]int)
-
 	// most recent send, used for detection of send on closed
 	HasSend        = make(map[int]bool)                  // id -> bool
 	MostRecentSend = make(map[int]map[int]ElemWithVcVal) // routine -> id -> vcTID
